@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+blank_issues_enabled: true
+contact_links:
+  - name: Vulnerability
+    url: https://github.com/openql-org/geozx/blob/main/SECURITY.md
+    about: Report a vulnerability privately, not in an issue.
