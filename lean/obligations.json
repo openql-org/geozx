@@ -1,0 +1,789 @@
+{
+  "allowed_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "theorems": {
+    "GeoZX.cnot_involution": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "Two-qubit CNOT dyadic matrix identity; no Rust refinement proof"
+    },
+    "GeoZX.normalized_hadamard_involution": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Normalized two-qubit H matrix identity"
+    },
+    "GeoZX.direction_reversal": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Exact two-qubit direction-conjugation identity"
+    },
+    "GeoZX.three_cnot_swap": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Exact two-qubit SWAP identity"
+    },
+    "GeoZX.parity_phase_product": {
+      "rust": "src/zx/graph_gadget/transform.rs",
+      "scope": "Abstract scalar prerequisite; the complex tensor statement is GeoZX.ZX.Diagram.equal_support_fusion"
+    },
+    "GeoZX.normalized_gadget_fusion": {
+      "rust": "src/zx/graph_gadget/transform.rs",
+      "scope": "Abstract scalar prerequisite; the complex tensor statement is GeoZX.ZX.Diagram.equal_support_fusion"
+    },
+    "GeoZX.adjoint_list_involution": {
+      "rust": "src/circuits/program.rs",
+      "scope": "List involution prerequisite; the matrix statement is GeoZX.ZX.Program.adjoint_matrix"
+    },
+    "GeoZX.ZX.zSpider_eq_sum": {
+      "rust": "src/semantics/tensor.rs",
+      "scope": "Contract Z-spider entry equals one summed bit with a delta per leg, any finite leg set"
+    },
+    "GeoZX.ZX.phaseFactor_add_two_mul": {
+      "rust": "src/algebra/phase.rs",
+      "scope": "Complex phase is invariant under adding an even integer; real phase domain"
+    },
+    "GeoZX.ZX.phaseFactor_mul": {
+      "rust": "src/algebra/phase.rs",
+      "scope": "Complex phase factors multiply by adding real phases"
+    },
+    "GeoZX.ZX.Diagram.tensor_eq_sum_term": {
+      "rust": "src/semantics/tensor.rs",
+      "scope": "Edge-end contraction of a graph-like diagram equals the spider-bit sum, scalar included"
+    },
+    "GeoZX.ZX.axel_leaf_sum": {
+      "rust": "src/zx/graph_gadget/transform.rs",
+      "scope": "Exact axel/leaf sum equals sqrt(2)^(1-k) times the parity phase, any finite support"
+    },
+    "GeoZX.ZX.gadget_factor_fusion": {
+      "rust": "src/zx/graph_gadget/transform.rs",
+      "scope": "Pointwise product of two equal-support normalized gadget factors"
+    },
+    "GeoZX.ZX.gadgetFactor_sq": {
+      "rust": "src/zx/graph_gadget/transform.rs",
+      "scope": "Two gadget factors equal sqrt(2)^(2(1-k))"
+    },
+    "GeoZX.ZX.Diagram.IsGadget.disjoint": {
+      "rust": "src/zx/graph_gadget/detect.rs",
+      "scope": "Equal nonempty support and distinct leaves give four distinct vertices outside the support"
+    },
+    "GeoZX.ZX.Diagram.IsGadget.after_remove": {
+      "rust": "src/zx/graph_gadget/detect.rs",
+      "scope": "Deleting one pair keeps the other gadget and its support"
+    },
+    "GeoZX.ZX.Diagram.fuse_isGadget": {
+      "rust": "src/zx/graph_gadget/transform.rs",
+      "scope": "The retained pair is a gadget after fusion"
+    },
+    "GeoZX.ZX.Diagram.equal_support_fusion": {
+      "rust": "src/zx/graph_gadget/transform.rs",
+      "scope": "Whole-diagram tensor equality for fusion, scalar included, arbitrary surroundings and ordered boundaries"
+    },
+    "GeoZX.ZX.Diagram.zero_sum_cancellation": {
+      "rust": "src/zx/graph_gadget/transform.rs",
+      "scope": "Whole-diagram tensor equality when the phase sum is zero modulo two and both pairs are deleted"
+    },
+    "GeoZX.ZX.Diagram.gadget_pair_exists": {
+      "rust": "src/zx/graph_gadget/detect.rs",
+      "scope": "The fusion hypotheses are satisfiable; one five-spider example"
+    },
+    "GeoZX.ZX.omega_pow_four": {
+      "rust": "src/algebra/scalar.rs",
+      "scope": "The complex eighth root satisfies omega^4 = -1"
+    },
+    "GeoZX.ZX.sqrt_two_eq": {
+      "rust": "src/algebra/scalar.rs",
+      "scope": "sqrt(2) in cyclotomic coefficients"
+    },
+    "GeoZX.ZX.inv_sqrt_two_eq": {
+      "rust": "src/algebra/scalar.rs",
+      "scope": "1/sqrt(2) in cyclotomic coefficients"
+    },
+    "GeoZX.ZX.cyclotomicValue_mul": {
+      "rust": "src/algebra/scalar.rs",
+      "scope": "Coefficient product formula over unbounded integers; no overflow or reduction claim"
+    },
+    "GeoZX.ZX.phaseFactor_quarter": {
+      "rust": "src/algebra/phase.rs",
+      "scope": "Phase q/4 is omega^q"
+    },
+    "GeoZX.ZX.Gate.adjoint_adjoint": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "Gate adjoint is an involution on real phases"
+    },
+    "GeoZX.ZX.Gate.adjoint_matrix": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "Gate adjoint denotes the conjugate transpose, any width and wire"
+    },
+    "GeoZX.ZX.Gate.adjoint_mul_self": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "Every gate matrix is unitary"
+    },
+    "GeoZX.ZX.Gate.phase_matrix_periodic": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "ZPhase and XPhase matrices depend on phases modulo two only"
+    },
+    "GeoZX.ZX.Gate.matrix_castAdd": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "A gate on the leading wires is a Kronecker factor with identity spectators"
+    },
+    "GeoZX.ZX.Gate.matrix_natAdd": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "A gate with offset operands is a Kronecker factor with identity spectators"
+    },
+    "GeoZX.ZX.xSpider_two": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "XPhase equals its two-legged X spider, exact phase and normalization"
+    },
+    "GeoZX.ZX.cnot_spiders": {
+      "rust": "src/circuits/circuit.rs",
+      "scope": "Z-control/X-target spider pair times sqrt(2) equals the CNOT entry on its two wires"
+    },
+    "GeoZX.ZX.Program.adjoint_matrix": {
+      "rust": "src/circuits/program.rs",
+      "scope": "Program adjoint denotes the conjugate transpose, scalar conjugated"
+    },
+    "GeoZX.ZX.Program.adjoint_adjoint": {
+      "rust": "src/circuits/program.rs",
+      "scope": "Program adjoint is an involution"
+    },
+    "GeoZX.ZX.Program.compose_matrix": {
+      "rust": "src/circuits/program.rs",
+      "scope": "a.compose b denotes the product a times b; b acts first"
+    },
+    "GeoZX.ZX.Program.adjoint_compose": {
+      "rust": "src/circuits/program.rs",
+      "scope": "Adjoint reverses composition as an equality of programs"
+    },
+    "GeoZX.ZX.Program.tensor_matrix": {
+      "rust": "src/circuits/program.rs",
+      "scope": "Tensor denotes the Kronecker product with a on the leading wires"
+    },
+    "GeoZX.ZX.Program.adjoint_tensor_matrix": {
+      "rust": "src/circuits/program.rs",
+      "scope": "Adjoint preserves tensor order as a matrix equality"
+    },
+    "GeoZX.ZX.Program.adjoint_compose_self": {
+      "rust": "src/circuits/program.rs",
+      "scope": "Adjoint times program is the squared scalar norm times identity"
+    },
+    "GeoZX.ZX.Program.adjoint_is_inverse_iff": {
+      "rust": "src/circuits/program.rs",
+      "scope": "Adjoint is an inverse exactly when the scalar has norm one"
+    },
+    "GeoZX.ZX.factorValue_mul": {
+      "rust": "src/algebra/global_factor.rs",
+      "scope": "Factored multipliers add powers and phases; unbounded integers and real phases"
+    },
+    "GeoZX.ZX.star_factorValue": {
+      "rust": "src/algebra/global_factor.rs",
+      "scope": "Conjugating a factored multiplier keeps the power and negates the phase"
+    },
+    "GeoZX.ZX.msbIndex_lt": {
+      "rust": "src/semantics/tensor.rs",
+      "scope": "The most-significant-bit-first index is below 2^n"
+    },
+    "GeoZX.ZX.msbIndex_injective": {
+      "rust": "src/semantics/tensor.rs",
+      "scope": "Distinct bit tuples have distinct indices"
+    },
+    "GeoZX.ZX.msbIndex_split": {
+      "rust": "src/semantics/tensor.rs",
+      "scope": "The leading wire group gives the high part of the Kronecker index"
+    },
+    "GeoZX.ZX.three_cnot_swapMap": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Three alternating CNOTs exchange two wires, any width with spectators"
+    },
+    "GeoZX.ZX.swap_conjugates_cnotMap": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "SWAP conjugation moves the CNOT control, any width"
+    },
+    "GeoZX.ZX.hadamard_pair_cnot": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "H on both wires exchanges CNOT direction, any width with spectators"
+    },
+    "GeoZX.ZX.lowerCnot_matrix": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Native-direction lowering equals the logical CNOT, no scalar"
+    },
+    "GeoZX.ZX.lowerCnot_native": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Lowered CNOTs use a native direction when either direction is native"
+    },
+    "GeoZX.ZX.lowerSwap_matrix": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "SWAP remains exact when each of its CNOTs is lowered"
+    },
+    "GeoZX.ZX.swaps_restore": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Forward moves followed by reversed moves act as the identity"
+    },
+    "GeoZX.ZX.routeCnot_matrix": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Routed CNOT equals the logical CNOT; intermediates and spectators restored"
+    },
+    "GeoZX.ZX.routeCnot_native": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Every CNOT of a routed CNOT has a native direction"
+    },
+    "GeoZX.ZX.routeCnot_count": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "CNOT count 1 + 6 times the number of intermediate vertices"
+    },
+    "GeoZX.ZX.exists_admissible": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Weak connectivity gives an admissible path; no shortest-path claim"
+    },
+    "GeoZX.ZX.Program.route_matrix": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Routing preserves the complete program matrix, scalar and wire order"
+    },
+    "GeoZX.ZX.Program.route_native": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Every CNOT of a routed program has a native direction"
+    },
+    "GeoZX.ZX.Program.exists_routable": {
+      "rust": "src/circuits/routing/route.rs",
+      "scope": "Weakly connected operands give paths for the whole program"
+    },
+    "GeoZX.ZX.complement_bit_sum": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Local-complementation sum for either square root of -1 and any finite neighborhood"
+    },
+    "GeoZX.ZX.pivot_bit_sum": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Two-variable pivot sum for all linear terms"
+    },
+    "GeoZX.ZX.phaseFactor_intCast": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Integer phases are signs"
+    },
+    "GeoZX.ZX.Diagram.edgeCount_eq": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Undirected edge count equals the number of ordered representatives"
+    },
+    "GeoZX.ZX.Diagram.term_eq_signTerm": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Normalized H factors are signs times sqrt(2)^(-E)"
+    },
+    "GeoZX.ZX.Diagram.tensor_phase_mod_two": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Changing stored phases by even integers preserves the tensor"
+    },
+    "GeoZX.ZX.Diagram.signs_toggle": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Toggling edges multiplies the edge signs"
+    },
+    "GeoZX.ZX.Diagram.local_complement_tensor": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Whole-diagram tensor equality for local complementation, scalar and edge-count correction included"
+    },
+    "GeoZX.ZX.Diagram.complement_factor_half": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Multiplier for phase 1/2 is sqrt(2) exp(i pi/4)"
+    },
+    "GeoZX.ZX.Diagram.complement_factor_three_half": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Multiplier for phase 3/2 is sqrt(2) exp(7 i pi/4)"
+    },
+    "GeoZX.ZX.Diagram.prod_cross": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Ordered A x B signs give shared-neighbor phases and toggled edges"
+    },
+    "GeoZX.ZX.Diagram.pivotGraph_shared": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Edges between two shared neighbors are unchanged by pivot"
+    },
+    "GeoZX.ZX.Diagram.pivot_tensor": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Whole-diagram tensor equality for pivot, scalar sign and edge-count correction included"
+    },
+    "GeoZX.ZX.Diagram.pivot_factor": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Multiplier 2 (-1)^(ab) is sqrt(2)^2 with a Pauli phase"
+    },
+    "GeoZX.ZX.Diagram.edgeForm_add": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Graph-state stabilizer relation as a quadratic-form identity"
+    },
+    "GeoZX.ZX.Diagram.resource_stabilized": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Correction sets avoiding inputs stabilize the resource for every input"
+    },
+    "GeoZX.ZX.Diagram.Stabilized.measure": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Measuring outside a stabilizer keeps it"
+    },
+    "GeoZX.ZX.Diagram.correct_measure": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Corrected outcome one equals outcome zero exactly; XY angle, Pauli product X after Z"
+    },
+    "GeoZX.ZX.Diagram.run_eq_project_zero": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Corrected sequential run is independent of all outcomes"
+    },
+    "GeoZX.ZX.Diagram.project_tensor": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Uncorrected selected branch equals the source with shifted measured phases, normalization included"
+    },
+    "GeoZX.ZX.Diagram.gflow_sound": {
+      "rust": "src/zx/gflow.rs",
+      "scope": "Focused XY gflow certificate implies every corrected branch equals the complete source tensor"
+    },
+    "GeoZX.ZX.Diagram.correction_support": {
+      "rust": "src/zx/gflow.rs",
+      "scope": "X corrections lie in later-measured layers or outputs and Z corrections on outputs"
+    },
+    "GeoZX.ZX.Diagram.exists_order": {
+      "rust": "src/zx/gflow.rs",
+      "scope": "A layer function admits a measurement order; order inside a layer is free"
+    },
+    "GeoZX.ZX.Diagram.gflow_exists": {
+      "rust": "src/zx/gflow.rs",
+      "scope": "The hypotheses are satisfiable; one two-spider example for any phase"
+    },
+    "GeoZX.ZX.Diagram.IsGFlow.isPauliFlow": {
+      "rust": "src/zx/pauli_flow.rs",
+      "scope": "Focused XY gflow is a Pauli flow for any phases"
+    },
+    "GeoZX.ZX.Diagram.Covariant.measure": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Measuring a commuting wire restricts the stabilizer and records its eigenvalue"
+    },
+    "GeoZX.ZX.Diagram.Covariant.outcomes": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Relation between the two outcomes for local Z, X and Y"
+    },
+    "GeoZX.ZX.Diagram.even_y_count": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "A graph stabilizer product has an even number of canonical Y factors"
+    },
+    "GeoZX.ZX.Diagram.specified_factor": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "(zeta eta)^-1 with future Y phases equals the edge sign times recorded roots"
+    },
+    "GeoZX.ZX.Diagram.pastSign_sq": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "The restricted stabilizer factor zeta squares to one"
+    },
+    "GeoZX.ZX.Diagram.local_angles": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "eta as the phase angles alpha+1 and alpha+3/2"
+    },
+    "GeoZX.ZX.Diagram.pauliCorrect_measure": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "The specified correction turns outcome one into outcome zero exactly"
+    },
+    "GeoZX.ZX.Diagram.pauliRun_eq_project_zero": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Pauli-corrected sequential run is independent of all outcomes"
+    },
+    "GeoZX.ZX.Diagram.pauli_flow_sound": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "XY/X/Y Pauli flow implies every corrected branch equals the complete source tensor"
+    },
+    "GeoZX.ZX.Diagram.pauli_flow_strict": {
+      "rust": "src/zx/pauli_flow.rs",
+      "scope": "One Pauli-flow example without focused XY gflow"
+    },
+    "GeoZX.ZX.PauliRow.mul_matrix": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "Row product is the exact matrix product"
+    },
+    "GeoZX.ZX.PauliRow.commutation": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "Commutation sign equals the symplectic parity"
+    },
+    "GeoZX.ZX.PauliRow.adjoint_mul_self": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "Every row is unitary"
+    },
+    "GeoZX.ZX.PauliRow.canonical_mul_self": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "Canonical I/X/Y/Z products square to one"
+    },
+    "GeoZX.ZX.PauliRow.canonical_adjoint": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "Canonical I/X/Y/Z products are Hermitian"
+    },
+    "GeoZX.ZX.PauliRow.signed_matrix": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "Exported sign and axes equal the row"
+    },
+    "GeoZX.ZX.PauliRow.h_conjugation": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "H row update is conjugation by H"
+    },
+    "GeoZX.ZX.PauliRow.s_conjugation": {
+      "rust": "src/algebra/pauli.rs",
+      "scope": "S row update is conjugation by ZPhase(1/2)"
+    },
+    "GeoZX.ZX.PauliRow.s_turns_conjugation": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Repeated S updates for ZPhase(k/2)"
+    },
+    "GeoZX.ZX.PauliRow.x_turns_conjugation": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "H, repeated S and H updates for XPhase(k/2)"
+    },
+    "GeoZX.ZX.PauliRow.cnot_conjugation": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "CNOT row update is conjugation by CNOT"
+    },
+    "GeoZX.ZX.PauliRow.h_anti": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "H update preserves commutation parities"
+    },
+    "GeoZX.ZX.PauliRow.s_anti": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "S update preserves commutation parities"
+    },
+    "GeoZX.ZX.PauliRow.cnot_anti": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "CNOT update preserves commutation parities"
+    },
+    "GeoZX.ZX.PauliRow.generatorProduct_eq": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Graph generator product over a correction set, with its sign"
+    },
+    "GeoZX.ZX.PauliRow.pastSign_eq_row": {
+      "rust": "src/zx/measurement_pattern/extract.rs",
+      "scope": "Pauli-flow factor zeta from the generator-product row"
+    },
+    "GeoZX.ZX.Tableau.Dual.separates": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "The 2n rows detect every nontrivial Pauli"
+    },
+    "GeoZX.ZX.Tableau.deterministic_factors": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Dual rows select the stabilizer product equal to an observable up to phase"
+    },
+    "GeoZX.ZX.Tableau.deterministic_value": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Deterministic observable value from the exponent difference"
+    },
+    "GeoZX.ZX.Tableau.deterministic_sign": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "The deterministic value is plus or minus one"
+    },
+    "GeoZX.ZX.Tableau.random_value": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Expectation zero for an anticommuting stabilizer"
+    },
+    "GeoZX.ZX.Tableau.certain_branch": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Deterministic branch keeps or annihilates the state"
+    },
+    "GeoZX.ZX.Tableau.Dual.postselect": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Postselection preserves the tableau commutation relations"
+    },
+    "GeoZX.ZX.Tableau.Stabilizes.postselect": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Updated generators stabilize the selected branch"
+    },
+    "GeoZX.ZX.Tableau.random_probability": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Random branches have probability one half"
+    },
+    "GeoZX.ZX.Tableau.zero_dual": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Initial tableau relations"
+    },
+    "GeoZX.ZX.Tableau.zero_stabilizes": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Initial tableau describes the zero state"
+    },
+    "GeoZX.ZX.Tableau.Dual.update": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Parity-preserving row updates keep the tableau relations"
+    },
+    "GeoZX.ZX.Tableau.Stabilizes.update": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Conjugating row updates track the gate action"
+    },
+    "GeoZX.ZX.Tableau.density_unique": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "A tableau determines one normalized density state"
+    },
+    "GeoZX.ZX.Tableau.unitary_unique": {
+      "rust": "src/circuits/stabilizer.rs",
+      "scope": "Equal Pauli images imply unitary equality up to a unit scalar"
+    },
+    "GeoZX.ZX.z_fusion": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "Z fusion with arbitrary external legs"
+    },
+    "GeoZX.ZX.x_fusion": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "X fusion with arbitrary external legs"
+    },
+    "GeoZX.ZX.spider_identity": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "Two-legged zero-phase spiders are identity wires"
+    },
+    "GeoZX.ZX.hh_identity": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "Two H boxes are an identity wire"
+    },
+    "GeoZX.ZX.closed_loops": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "Closed identity over Plain and H edges"
+    },
+    "GeoZX.ZX.hopf": {
+      "rust": "src/zx/rewrite_algebra.rs",
+      "scope": "Hopf rule with factor one half"
+    },
+    "GeoZX.ZX.bialgebra": {
+      "rust": "src/zx/rewrite_algebra.rs",
+      "scope": "Bialgebra square with factor 1/sqrt(2)"
+    },
+    "GeoZX.ZX.color_change": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "X spider as a Z spider with H on every leg"
+    },
+    "GeoZX.ZX.parallel_hadamard": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "Parallel H edges cancel with factor one half"
+    },
+    "GeoZX.ZX.hadamard_loop": {
+      "rust": "src/zx/graphlike.rs",
+      "scope": "H self-loop as phase one with factor 1/sqrt(2)"
+    },
+    "GeoZX.ZX.replace_in_context": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "Local tensor replacement inside any contraction"
+    },
+    "GeoZX.Geometry.wireCost_append": {
+      "rust": "src/metric/quantitative.rs",
+      "scope": "Ideal costs add under unsimplified composition"
+    },
+    "GeoZX.Geometry.wireCost_nonneg": {
+      "rust": "src/metric/geometry.rs",
+      "scope": "The ideal cost is nonnegative"
+    },
+    "GeoZX.Geometry.wireCost_perm": {
+      "rust": "src/metric/geometry.rs",
+      "scope": "The ideal cost does not depend on the order of transport terms"
+    },
+    "GeoZX.Geometry.transport_direct": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "Direct transport does not increase the ideal cost"
+    },
+    "GeoZX.Geometry.transport_identity": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "Same-site transport has zero ideal cost"
+    },
+    "GeoZX.Geometry.wireCost_isometry": {
+      "rust": "src/metric/geometry.rs",
+      "scope": "Isometries keep the ideal cost"
+    },
+    "GeoZX.Geometry.appendZeros_isometry": {
+      "rust": "src/metric/space.rs",
+      "scope": "Appending zero coordinates is an isometry"
+    },
+    "GeoZX.Geometry.directed_self": {
+      "rust": "src/metric/quantitative.rs",
+      "scope": "Directed distance is reflexive"
+    },
+    "GeoZX.Geometry.directed_triangle": {
+      "rust": "src/metric/quantitative.rs",
+      "scope": "Directed triangle inequality, including infinite values"
+    },
+    "GeoZX.Geometry.directed_combine": {
+      "rust": "src/metric/quantitative.rs",
+      "scope": "Composite distance bound"
+    },
+    "GeoZX.Geometry.directed_context": {
+      "rust": "src/metric/quantitative.rs",
+      "scope": "A common context keeps finite distances"
+    },
+    "GeoZX.Geometry.distance_enclosed": {
+      "rust": "src/metric/geometry.rs",
+      "scope": "Outward-rounded operations enclose a Euclidean distance"
+    },
+    "GeoZX.Geometry.relocation_decreases": {
+      "rust": "src/zx/rewrite.rs",
+      "scope": "Disjoint cost intervals of the changed terms certify a strict decrease of the complete cost"
+    },
+    "GeoZX.ZX.graph_cut_rank": {
+      "rust": "src/metric/state_import.rs",
+      "scope": "Cut rank with shared copies and local diagonal factors"
+    },
+    "GeoZX.ZX.graph_state_cut_rank": {
+      "rust": "src/metric/spectrum.rs",
+      "scope": "Graph-state cut rank from the binary adjacency rank"
+    },
+    "GeoZX.ZX.css_cut_rank": {
+      "rust": "src/metric/spectrum.rs",
+      "scope": "CSS cut rank from local binary ranks"
+    },
+    "GeoZX.ZX.rz_entries": {
+      "rust": "src/circuits/diagram.rs",
+      "scope": "RZ matrix entries"
+    },
+    "GeoZX.ZX.rx_entries": {
+      "rust": "src/circuits/diagram.rs",
+      "scope": "RX matrix entries"
+    },
+    "GeoZX.ZX.u3_entries": {
+      "rust": "src/circuits/diagram.rs",
+      "scope": "U3 and RY matrix entries"
+    },
+    "GeoZX.ZX.controlled_phase": {
+      "rust": "src/circuits/lowering.rs",
+      "scope": "Controlled phase from three parity phases"
+    },
+    "GeoZX.ZX.cz_from_cnot": {
+      "rust": "src/circuits/lowering.rs",
+      "scope": "CZ as CNOT with H on its target"
+    },
+    "GeoZX.ZX.rzz_phase": {
+      "rust": "src/circuits/lowering.rs",
+      "scope": "RZZ phase from the pair parity"
+    },
+    "GeoZX.ZX.controlled_u": {
+      "rust": "src/circuits/lowering.rs",
+      "scope": "ABC construction of controlled U3 with its control phase"
+    },
+    "GeoZX.ZX.parity_expansion": {
+      "rust": "src/circuits/lowering.rs",
+      "scope": "Product of bits as signed parities"
+    },
+    "GeoZX.ZX.many_controlled_phase": {
+      "rust": "src/circuits/lowering.rs",
+      "scope": "Ancilla-free many-control phase"
+    },
+    "GeoZX.ZX.closed_phase": {
+      "rust": "src/circuits/diagram.rs",
+      "scope": "Closed component retaining one global phase"
+    },
+    "GeoZX.ZX.zero_state": {
+      "rust": "src/circuits/diagram.rs",
+      "scope": "Normalized zero preparation and projection"
+    },
+    "GeoZX.ZX.PhaseBlock.block_matrix": {
+      "rust": "src/circuits/phase_gadget.rs",
+      "scope": "CNOT/ZPhase block as a linear map with parity phases"
+    },
+    "GeoZX.ZX.PhaseBlock.resynthesis": {
+      "rust": "src/circuits/phase_gadget.rs",
+      "scope": "Equal linear map and merged parity phases give equal blocks"
+    },
+    "GeoZX.ZX.frontier_row_addition": {
+      "rust": "src/zx/net/extract.rs",
+      "scope": "Frontier row addition as one CNOT with its edge-count scalar"
+    },
+    "GeoZX.ZX.frontier_advance": {
+      "rust": "src/zx/net/extract.rs",
+      "scope": "Frontier advance through one H gate"
+    },
+    "GeoZX.ZX.rotation_mul": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "Rotations about one involutive axis add their phases"
+    },
+    "GeoZX.ZX.rotation_neg": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "Negative axis, with its global phase"
+    },
+    "GeoZX.ZX.rotation_conjugation": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "Conjugation of a rotation by any operator that maps the axis"
+    },
+    "GeoZX.ZX.rotation_exchange": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "Exchange of rotations about commuting Pauli rows"
+    },
+    "GeoZX.ZX.z_rotation": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "ZPhase on any wire as a rotation, exactly"
+    },
+    "GeoZX.ZX.x_rotation": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "XPhase on any wire as a rotation, exactly"
+    },
+    "GeoZX.ZX.Gate.pull": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "A Pauli row moves before H, CNOT and phases k/2, and stays a Pauli row"
+    },
+    "GeoZX.ZX.pauli_rotation_form": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "Clifford gates after one rotation for each other gate; any width and real phases; not the search"
+    },
+    "GeoZX.ZX.emit_gate": {
+      "rust": "src/circuits/pauli_synthesis.rs",
+      "scope": "One emission step: conjugated axes and updated Clifford operator"
+    },
+    "GeoZX.ZX.WebDiagram.z_spider_rule": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "Z spider with any number of legs, including none"
+    },
+    "GeoZX.ZX.WebDiagram.x_spider_rule": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "X spider with any number of legs, including none"
+    },
+    "GeoZX.ZX.WebDiagram.wire_rule": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "Plain and normalized H edges"
+    },
+    "GeoZX.ZX.WebDiagram.move_errors": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "Error propagation with its complete factor; not the linear solver"
+    },
+    "GeoZX.ZX.WebDiagram.Web.sound_with_errors": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "Equation of a web in the presence of errors"
+    },
+    "GeoZX.ZX.WebDiagram.Web.sound": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "Every web is an exact stabilizer equation; completeness of the basis is not proved"
+    },
+    "GeoZX.ZX.WebDiagram.Web.region_zero": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "A closed web with factor other than one proves that the tensor is zero"
+    },
+    "GeoZX.ZX.WebDiagram.Web.syndrome_zero": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "An odd number of anticommuting errors makes the tensor zero"
+    },
+    "GeoZX.ZX.WebDiagram.detecting_region_exists": {
+      "rust": "src/zx/pauli_web.rs",
+      "scope": "The hypotheses of the syndrome theorem can be satisfied"
+    },
+    "GeoZX.ZX.box_fusion": {
+      "rust": "src/zh/rules.rs",
+      "scope": "Fusion of H(-1) and H(a) through H(-1), over any commutative ring"
+    },
+    "GeoZX.ZX.hyperpivot_sum": {
+      "rust": "src/zh/rules.rs",
+      "scope": "Sum of a hyperpivot over any commutative ring"
+    },
+    "GeoZX.ZX.complement_sum": {
+      "rust": "src/zh/rules.rs",
+      "scope": "Sum of local complementation for a^2 = -1"
+    },
+    "GeoZX.ZX.parity_polynomial": {
+      "rust": "src/zh/rules.rs",
+      "scope": "Integer polynomial of a parity over nonempty subsets"
+    },
+    "GeoZX.ZX.parity_boxes": {
+      "rust": "src/zh/rules.rs",
+      "scope": "A unit on a parity as a product of boxes"
+    },
+    "GeoZX.ZX.parity_box_trivial": {
+      "rust": "src/zh/rules.rs",
+      "scope": "Vanishing boxes for a root of unity of order 2^s"
+    },
+    "GeoZX.ZX.exists_nonzero_minor": {
+      "rust": "src/zh/convert.rs",
+      "scope": "Prerequisite of the reduction bound"
+    },
+    "GeoZX.ZX.rank_reduction_le": {
+      "rust": "src/zh/convert.rs",
+      "scope": "Reduction to a field cannot increase the rank over a field containing the ring"
+    },
+    "GeoZX.ZX.shared_label_bound": {
+      "rust": "src/zh/convert.rs",
+      "scope": "Lower bound by shared labels, given the residue homomorphism; Z[w] to F_2 is not constructed"
+    }
+  }
+}

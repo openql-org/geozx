@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+name: Wrong result
+description: A result is mathematically wrong, or an estimate is presented as exact.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write the issue yourself; a tool may translate it or fix its grammar. Do not describe a
+        vulnerability here: see the
+        [security policy](https://github.com/openql-org/geozx/blob/main/SECURITY.md).
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The smallest program, OpenQASM, or graph JSON that shows the problem, with options and limits.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Result
+      description: What GeoZX returns.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Independent calculation
+      description: The correct result and how you derived it, for example by hand or from a definition.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Version or commit of GeoZX, Rust version, and platform.
+    validations:
+      required: true
+  - type: textarea
+    id: tools
+    attributes:
+      label: Use of tools
+      description: Say if a tool found the problem or translated this text.
+    validations:
+      required: false

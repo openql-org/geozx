@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+
+# Verifies authors and, on the latest stable toolchain, the Rust core, WASM, coverage, the
+# package, the examples, and the commands of the command line.
+name: verify
+
+on:
+  push:
+    branches: [main, 'develop/**', 'feature/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  authors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the whole history, for the authors check
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node --test tests/tooling/authors.test.mjs
+      - run: node scripts/authors.mjs ${{ startsWith(github.ref, 'refs/tags/v') && '--check-authors' || '' }}
+
+  rust:
+    name: Rust (stable)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_TERM_COLOR: always
+      RUSTUP_TOOLCHAIN: stable
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install latest stable Rust, components, and WASM target
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy,llvm-tools-preview --target wasm32-unknown-unknown
+      # A failed step does not hide the results of the following ones.
+      - name: Tests
+        run: |
+          cargo test --locked --all-targets
+          cargo test --locked --doc
+      - name: Documentation and WASM
+        if: success() || failure()
+        run: |
+          cargo doc --locked --no-deps
+          cargo check --locked --target wasm32-unknown-unknown
+      - name: Formatting and lints
+        if: success() || failure()
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Coverage
+        if: success() || failure()
+        run: |
+          python3 -m unittest discover -s tests/tooling -p 'test_coverage.py'
+          python3 -m unittest discover -s tests/tooling -p 'test_mutation.py'
+          python3 scripts/coverage.py --check
+      - name: Package
+        if: success() || failure()
+        run: |
+          cargo package --locked
+      - name: Examples
+        if: success() || failure()
+        run: |
+          cargo run --locked --example extract_circuit
+          cargo run --locked --example remote_cnot
+          cargo run --locked --example optimize_qasm
+          cargo run --locked --example pauli_flow
+          cargo run --locked --example import_qasm
+          cargo run --locked --example stabilizer
+          cargo run --locked --example measurement_pattern
+          cargo run --locked --example route_circuit
+          cargo run --locked --example route_blocks
+          cargo run --locked --example fuse_graph_gadgets
+          cargo run --locked --example program_algebra
+          cargo run --locked --example weighted_routing
+          cargo run --locked --example optimize_local
+          cargo run --locked --example near_clifford
+          cargo run --locked --example near_clifford_counts 1
+          cargo run --locked --example audit_circuits examples/data
+          cargo run --locked --example large_diagram
+          cargo run --locked --example construction_benchmark
+          cargo run --locked --example local_rewrite
+          cargo run --locked --example geometry_transport
+          cargo run --locked --example quantitative_comparison
+          cargo run --locked --example pauli_webs
+          cargo run --locked --example classical_control
+          cargo run --locked --example braid_to_jones
+          cargo run --locked --example yang_baxter_census
+          cargo run --locked --example two_error_bound
+          cargo run --locked --example zx_axioms
+          cargo run --locked --example tensor_network
+          cargo run --locked --example zh_diagrams
+          cargo run --locked --example diagram_workflow
+          cargo run --locked --example audit_simplifier examples/data/remote.qasm
+          cargo run --locked --example geometry_pipeline
+      - name: Command line
+        if: success() || failure()
+        run: |
+          cargo run --locked -- --help
+          cargo run --locked -- inspect examples/data/remote.qasm
+          cargo run --locked -- optimize examples/data/remote.qasm
+          cargo run --locked -- extract examples/data/remote.qasm
+          cargo run --locked -- route --coupling 0:1:1,1:2:1 examples/data/remote.qasm
+          cargo run --locked -- matrix examples/data/remote.qasm
+          cargo run --locked -- compare --with examples/data/remote.qasm examples/data/remote.qasm
+          cargo run --locked -- optimize --reduce-t examples/data/remote.qasm
+          cargo run --locked -- optimize --keep-global-phase examples/data/remote.qasm
+          cargo run --locked -- inspect examples/data/teleport.qasm
+          cargo run --locked -- compare --with examples/data/teleport.qasm examples/data/teleport.qasm
+          cargo run --locked -- graph --format svg examples/data/teleport.qasm
+          cargo run --locked -- amplitude --in 000 --out 000 examples/data/remote.qasm
+          cargo run --locked -- graph --level full --format svg examples/data/remote.qasm
+          cargo run --locked -- rank-width --iterations 100 examples/data/remote.qasm
+          cargo run --locked -- random --qubits 4 --gates 50 --seed 7
+          cargo run --locked -- link --braid 1,1,1 --strands 2 --prime 2

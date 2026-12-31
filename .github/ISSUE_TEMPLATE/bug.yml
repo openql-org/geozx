@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+name: Other bug
+description: A build failure, a wrong error, a misleading document, or another defect.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write the issue yourself; a tool may translate it or fix its grammar. Do not describe a
+        vulnerability here: see the
+        [security policy](https://github.com/openql-org/geozx/blob/main/SECURITY.md).
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: The smallest input and the commands or code that show the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Behavior
+      description: What happens, with the complete error message, and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Version or commit of GeoZX, Rust version, and platform.
+    validations:
+      required: true
+  - type: textarea
+    id: tools
+    attributes:
+      label: Use of tools
+      description: Say if a tool found the problem or translated this text.
+    validations:
+      required: false

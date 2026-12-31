@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+
+[package]
+name = "geozx"
+version = "0.0.1"
+edition = "2024"
+description = "Geometric and quantitative ZX-calculus with exact scalars: a library and a command-line tool."
+license = "Apache-2.0"
+repository = "https://github.com/openql-org/geozx"
+readme = "README.md"
+include = [
+    "src/**/*.rs", "tests/**/*.rs", "examples/**/*.rs", "examples/**/*.qasm", "docs/**/*.md",
+    "/Cargo.lock", "/README.md", "/LICENSE", "/CHANGELOG.md", "/CONTRIBUTING.md",
+    "/SECURITY.md", "/AUTHORS"
+]
+keywords = [
+    "quantum-computing",
+    "zx-calculus",
+    "tensor-geometry",
+    "knot-theory",
+    "mathematical-physics"
+]
+categories = ["science::quantum-computing", "mathematics", "command-line-utilities"]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
