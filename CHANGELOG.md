@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-31
+
 Initial release: a Rust core for geometric ZX-calculus without dependencies. Scalars,
 global phases, and rational angles are exact, and every search has a resource limit. Only
 the latest stable Rust release is supported. The API can change before version 1.0.
