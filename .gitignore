@@ -1,0 +1,20 @@
+# Generated reports, build artifacts, and local agent settings.
+/target/
+coverage
+__pycache__/
+/site/
+
+# AI Coding
+CLAUDE.local.md
+.claude/
+
+# Local planning notes
+plans/
+
+# Rust examples are source files and must remain tracked.
+
+# Lean build artifacts
+/lean/.lake/
+
+# macOS metadata
+.DS_Store
