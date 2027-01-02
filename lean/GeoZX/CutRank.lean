@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.PauliFlow
 import Mathlib.Algebra.Field.ZMod
@@ -34,7 +34,7 @@ theorem rank_function {A W : Type*} [Fintype A] [Fintype W] [DecidableEq W] (f :
       exact ⟨⟨f a, a, rfl⟩, (row a).symm⟩
     · rintro ⟨⟨_, a, rfl⟩, rfl⟩
       exact ⟨a, row a⟩
-  rw [Matrix.rank_eq_finrank_span_row, e, finrank_span_eq_card li, Nat.card_eq_fintype_card]
+  rw [← Matrix.finrank_span_range_row, e, finrank_span_eq_card li, Nat.card_eq_fintype_card]
 
 /-- Characters of a binary space are orthogonal. -/
 theorem character_sum {B : Type*} [Fintype B] [DecidableEq B] (u v : B → Bit) :
@@ -74,7 +74,7 @@ theorem graph_cut_rank {C A B : Type*} [Fintype C] [DecidableEq C] [Fintype A] [
       Fintype.sum_prod_type, smul_eq_mul, Matrix.one_apply, Prod.ext_iff]
     rw [Finset.sum_eq_single w.1]
     · by_cases h : w'.1 = w.1
-      · simp only [h, if_true, true_and, character_sum]
+      · simp only [h, ite_true, true_and, character_sum]
         split_ifs <;> simp
       · simp [h, Ne.symm h]
     · intro c _ hc
@@ -93,7 +93,7 @@ theorem graph_cut_rank {C A B : Type*} [Fintype C] [DecidableEq C] [Fintype A] [
     ext i j
     rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
     simp only [Matrix.mul_apply, F, K, f, Matrix.of_apply, ite_mul, one_mul, zero_mul,
-      Finset.sum_ite_eq, Finset.mem_univ, if_true]
+      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
     ring
   rw [split, Matrix.rank_mul_eq_left_of_isUnit_det _ _ dv,
     Matrix.rank_mul_eq_right_of_isUnit_det _ _ du, Matrix.rank_mul_eq_left_of_isUnit_det _ _ unit,
@@ -104,8 +104,8 @@ theorem graph_cut_rank {C A B : Type*} [Fintype C] [DecidableEq C] [Fintype A] [
   rw [range, Nat.card_coe_set_eq, Set.ncard_prod, Set.ncard_univ]
   congr 1
   change Nat.card (LinearMap.range Γᵀ.mulVecLin) = _
-  rw [Module.natCard_eq_pow_finrank (K := Bit), Nat.card_zmod, ← Matrix.rank_transpose Γ]
-  rfl
+  rw [Module.natCard_eq_pow_finrank (K := Bit), Nat.card_zmod, ← Matrix.rank_transpose Γ,
+    ← Matrix.finrank_range_mulVecLin]
 
 /-- The graph-state case: arbitrary edges inside each side, `Γ` across the cut. -/
 theorem graph_state_cut_rank {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B]
@@ -137,21 +137,21 @@ theorem css_cut_rank {H A B : Type*} [Fintype H] [DecidableEq H] [Fintype A] [De
   classical
   let N := LinearMap.ker f ⊔ LinearMap.ker g
   let Q := (H → Bit) ⧸ N
-  letI : Fintype Q := Fintype.ofFinite Q
+  let : Fintype Q := Fintype.ofFinite Q
   have entry (a : A → Bit) (b : B → Bit) :
       (∑ x : H → Bit, if f x = a ∧ g x = b then (1 : ℂ) else 0) =
         if ∃ x, f x = a ∧ g x = b then 1 else 0 := by
     split_ifs with h
     · obtain ⟨x, hx⟩ := h
-      rw [Finset.sum_eq_single x, if_pos hx]
+      rw [Finset.sum_eq_single x, ite_eq_left hx]
       · intro y _ hy
-        refine if_neg fun h => hy ?_
+        refine ite_eq_right fun h => hy ?_
         have : y - x ∈ LinearMap.ker f ⊓ LinearMap.ker g := by
           simp [Submodule.mem_inf, h.1, h.2, hx.1, hx.2]
         rw [inj, Submodule.mem_bot, sub_eq_zero] at this
         exact this
       · simp
-    · exact Finset.sum_eq_zero fun x _ => if_neg fun hx => h ⟨x, hx⟩
+    · exact Finset.sum_eq_zero fun x _ => ite_eq_right fun hx => h ⟨x, hx⟩
   have joint (x y : H → Bit) :
       (∃ z, f z = f x ∧ g z = g y) ↔ (Submodule.Quotient.mk x : Q) = Submodule.Quotient.mk y := by
     rw [Submodule.Quotient.eq, Submodule.mem_sup]
@@ -181,16 +181,16 @@ theorem css_cut_rank {H A B : Type*} [Fintype H] [DecidableEq H] [Fintype A] [De
           · rintro ⟨x', h, rfl⟩
             exact (joint x x').1 ⟨x', h, rfl⟩
           · exact fun h => ⟨x, rfl, h⟩
-        simp only [only, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+        simp only [only, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
         congr 1
         refine propext ⟨?_, ?_⟩
         · rintro ⟨z, h, rfl⟩
           exact ⟨z, rfl, ((joint x z).1 ⟨z, h, rfl⟩).symm⟩
         · rintro ⟨y, rfl, h⟩
           exact (joint x y).2 h.symm
-      · rw [if_neg fun ⟨x, h, _⟩ => ha ⟨x, h⟩]
+      · rw [ite_eq_right fun ⟨x, h, _⟩ => ha ⟨x, h⟩]
         refine (Finset.sum_eq_zero fun q _ => ?_).symm
-        rw [if_neg fun ⟨x, h, _⟩ => ha ⟨x, h⟩, zero_mul]
+        rw [ite_eq_right fun ⟨x, h, _⟩ => ha ⟨x, h⟩, zero_mul]
     rw [e]
     exact (Matrix.rank_mul_le_left L R).trans (Matrix.rank_le_card_width L)
   have lower : Fintype.card Q ≤ M.rank := by
@@ -202,11 +202,11 @@ theorem css_cut_rank {H A B : Type*} [Fintype H] [DecidableEq H] [Fintype A] [De
       have left (q : Q) (b : B → Bit) :
           (L * M) q b = if ∃ x, f x = f (s q) ∧ g x = b then 1 else 0 := by
         simp only [Matrix.mul_apply, L, M, Matrix.of_apply, ite_mul, one_mul, zero_mul,
-          Finset.sum_ite_eq', Finset.mem_univ, if_true]
+          Finset.sum_ite_eq', Finset.mem_univ, ite_true]
       ext q q'
       rw [Matrix.mul_apply]
       simp only [left, R, Matrix.of_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, if_true, joint, hs, Matrix.one_apply]
+        Finset.mem_univ, ite_true, joint, hs, Matrix.one_apply]
     calc Fintype.card Q = (L * M * R).rank := by rw [e, Matrix.rank_one]
       _ ≤ (L * M).rank := Matrix.rank_mul_le_left _ _
       _ ≤ M.rank := Matrix.rank_mul_le_right _ _

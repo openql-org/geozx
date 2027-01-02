@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.Synthesis
 
@@ -73,7 +73,7 @@ theorem z_spider_rule {ι : Type*} [Fintype ι] (α : ℝ) (s : Bit) (k : ℕ)
   have zeros (h : ∀ i, b i = 0) : z ⬝ᵥ b = 0 := by simp [dotProduct, h]
   have ones (h : ∀ i, b i = 1) : z ⬝ᵥ b = s * k := by simp [dotProduct, h, hz]
   rcases bit_cases s with rfl | rfl
-  · simp only [add_zero, nodeFactor, if_true, one_mul, zSpider]
+  · simp only [add_zero, nodeFactor, ite_true, one_mul, zSpider]
     by_cases h0 : ∀ i, b i = 0
     · rw [zeros h0, sign_zero, one_mul]
     · by_cases h1 : ∀ i, b i = 1
@@ -81,7 +81,7 @@ theorem z_spider_rule {ι : Type*} [Fintype ι] (α : ℝ) (s : Bit) (k : ℕ)
       · simp [h0, h1]
   · have sq := unitPhase_half_sq k
     have hα := hα rfl
-    simp only [zSpider, (flip _).1, (flip _).2, nodeFactor, one_ne_zero, if_false, if_true,
+    simp only [zSpider, (flip _).1, (flip _).2, nodeFactor, one_ne_zero, ite_false, ite_true,
       ← unitPhase_eq, hα]
     rw [mul_add, mul_add]
     have first : sign (z ⬝ᵥ b) * (if ∀ i, b i = 1 then (1 : ℂ) else 0) =
@@ -109,7 +109,7 @@ theorem x_spider_rule {ι : Type*} [Fintype ι] (α : ℝ) (s : Bit) (k : ℕ)
   · have sq := unitPhase_half_sq k
     have ss := sign_mul_self k
     rw [hα rfl]
-    simp only [nodeFactor, one_ne_zero, if_false, one_mul, Bool.false_eq_true, sign_add_eq]
+    simp only [nodeFactor, one_ne_zero, ite_false, one_mul, Bool.false_eq_true, sign_add_eq]
     have su := sign_mul_self u
     rw [mul_div_assoc', mul_div_assoc']
     congr 1
@@ -129,14 +129,14 @@ theorem wire_rule (h : Bool) (x z x' z' a b : Bit) (r : EdgeRule h x z x' z') :
   | false =>
     obtain ⟨rfl, rfl⟩ := r
     have two : ∀ z a : Bit, z * a + z * a = 0 := by decide
-    simp only [wire, edgeFactor, Bool.false_eq_true, if_false, add_left_inj, one_mul]
+    simp only [wire, edgeFactor, Bool.false_eq_true, ite_false, add_left_inj, one_mul]
     split_ifs with h
     · rw [h, two, sign_zero, one_mul]
     · simp
   | true =>
     obtain ⟨rfl, rfl⟩ := r
     have e : (a + x) * (b + z) = x * z + (z * a + x * b) + a * b := by ring
-    simp only [wire, edgeFactor, if_true, hadamard_eq_sign, e, sign_add_eq]
+    simp only [wire, edgeFactor, ite_true, hadamard_eq_sign, e, sign_add_eq]
     ring
 
 /-! ### Webs -/
@@ -177,16 +177,16 @@ theorem NodeWeb.nodes_shift {D : WebDiagram V E B} (N : D.NodeWeb) (b : (E × Bo
   have phase := N.phase v
   cases h : D.green v with
   | true =>
-    simp only [h, if_true] at other
+    simp only [h, ite_true] at other
     have e (l : {l // D.site l = v}) : N.x l.1 = N.fired v := by
       simpa [l.2, h] using own l
-    simp only [spider, if_true, Pi.add_apply, e]
+    simp only [spider, ite_true, Pi.add_apply, e]
     exact z_spider_rule _ _ _ phase _ _ other
   | false =>
-    simp only [h, Bool.false_eq_true, if_false] at other
+    simp only [h, Bool.false_eq_true, ite_false] at other
     have e (l : {l // D.site l = v}) : N.z l.1 = N.fired v := by
       simpa [l.2, h] using own l
-    simp only [spider, Bool.false_eq_true, if_false, Pi.add_apply, e]
+    simp only [spider, Bool.false_eq_true, ite_false, Pi.add_apply, e]
     exact x_spider_rule _ _ _ phase _ _ other
 
 omit [Fintype V] [DecidableEq V] [DecidableEq E] [Fintype B] in

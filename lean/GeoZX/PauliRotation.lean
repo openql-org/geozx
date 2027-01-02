@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.PauliRow
 import GeoZX.Synthesis
@@ -83,7 +83,7 @@ theorem z_rotation (q : Fin n) (t : ℝ) :
   by_cases h : a = c
   · subst h
     rcases bit_cases (a q) with k | k <;>
-      simp only [k, if_true, sign_zero, sign_one, phaseFactor_at_zero, phaseFactor_one] <;> ring
+      simp only [k, ite_true, sign_zero, sign_one, phaseFactor_at_zero, phaseFactor_one] <;> ring
   · simp [h]
 
 /-- An XPhase gate is a rotation about X on its wire, without an extra scalar. -/

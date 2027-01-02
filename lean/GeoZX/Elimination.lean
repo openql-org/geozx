@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.Routing
 import Mathlib.SetTheory.Cardinal.Finite
@@ -62,11 +62,11 @@ theorem phaseFactor_intCast (k : ℤ) (b : Bit) : phaseFactor k b = sign (k * b)
   rcases bit_cases b with rfl | rfl
   · simp [phaseFactor, sign]
   · have e : Complex.exp (Real.pi * ((k : ℝ) : ℂ) * Complex.I) = (-1 : ℂ) ^ k := by
-      rw [← Complex.exp_pi_mul_I, ← Complex.exp_int_mul]
+      rw [← Complex.exp_pi_mul_I, ← Complex.exp_intCast_mul]
       congr 1
       push_cast
       ring
-    rw [mul_one, sign_intCast, phaseFactor, if_neg one_ne_zero, e]
+    rw [mul_one, sign_intCast, phaseFactor, ite_eq_right one_ne_zero, e]
 
 /-! ### Sums over the removed bits -/
 
@@ -97,7 +97,7 @@ theorem pairs_insert (f : W → W → ℂ) (hf : ∀ u v, f u v = f v u) {a : W}
       ∏ j ∈ N, if j < a then f j a else 1 := by
     rw [← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun v hv => (join v hv).symm
-  simp only [Finset.prod_insert ha, Finset.prod_mul_distrib, lt_self_iff_false, if_false, e]
+  simp only [Finset.prod_insert ha, Finset.prod_mul_distrib, lt_self_iff_false, ite_false, e]
   ring
 
 /-- The local-complementation sum of the contract, for either square root `z` of `-1`:
@@ -116,7 +116,7 @@ theorem complement_bit_sum (N : Finset W) (c : W → Bit) (z : ℂ) (hz : z * z 
       Finset.prod_insert ha, Finset.prod_insert ha]
     rcases bit_cases (c a) with h | h
     · simpa [h, sign_zero] using ih
-    · simp only [h, sign_one, one_mul, one_ne_zero, if_false]
+    · simp only [h, sign_one, one_mul, one_ne_zero, ite_false]
       have s := sq N
       linear_combination (-z * ∏ j ∈ N, sign (c j)) * ih + z * z * s + hz
 
@@ -278,9 +278,9 @@ theorem sum_split_one (v : V) (F : (Others v → Bit) → Bit → ℂ) :
 /-- Delete `v` and complement the simple graph on its neighbors. -/
 def complementGraph (G : SimpleGraph V) (v : V) : SimpleGraph (Others v) where
   Adj i j := i ≠ j ∧ Xor (G.Adj i j) (G.Adj v i ∧ G.Adj v j)
-  symm i j h := ⟨h.1.symm, by
+  symm := ⟨fun i j h => ⟨h.1.symm, by
     have := h.2
-    rwa [G.adj_comm i j, and_comm (a := G.Adj v i)] at this⟩
+    rwa [G.adj_comm i j, and_comm (a := G.Adj v i)] at this⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
 /-- Local complementation at an internal spider: subtract its phase from every neighbor and
@@ -346,7 +346,7 @@ theorem local_complement_tensor (D : Diagram V m n) (v : V) (hout : ∀ i, D.out
     rw [Finset.prod_filter]
     refine Finset.prod_congr rfl fun i _ => ?_
     by_cases hi : D.graph.Adj v i
-    · rw [if_pos hi, Finset.prod_filter]
+    · rw [ite_eq_left hi, Finset.prod_filter]
       refine Finset.prod_congr rfl fun j _ => ?_
       by_cases hj : D.graph.Adj v j <;> simp [hi, hj]
     · simp [hi]
@@ -360,14 +360,17 @@ theorem local_complement_tensor (D : Diagram V m n) (v : V) (hout : ∀ i, D.out
         rw [hz, phaseFactor_mul, add_neg_cancel, phaseFactor_zero]
       linear_combination (-z) * e + phaseFactor (-D.phase v) 1 * hzz
     by_cases hw : D.graph.Adj v w
-    · simp only [localComplement, if_pos hw, sub_eq_add_neg, ← phaseFactor_mul]
+    · simp only [localComplement, ite_eq_left hw, sub_eq_add_neg, ← phaseFactor_mul]
       rcases bit_cases (c w) with h | h
       · simp [h, phaseFactor]
       · simp [h, hneg]
     · simp [localComplement, hw]
-  rw [signTerm, hs, hp]
-  simp only [localComplement]
-  ring_nf
+  have ho : (∏ i, if x i = c ((D.localComplement v hout hin).output i) then (1 : ℂ) else 0) =
+      ∏ i, if x i = c ⟨D.output i, hout i⟩ then (1 : ℂ) else 0 := rfl
+  have hi : (∏ i, if y i = c ((D.localComplement v hout hin).input i) then (1 : ℂ) else 0) =
+      ∏ i, if y i = c ⟨D.input i, hin i⟩ then (1 : ℂ) else 0 := rfl
+  rw [signTerm, hs, hp, ho, hi]
+  ring
 
 /-- The multiplier for phase `1/2` as a factored power of `sqrt(2)` and a phase. -/
 theorem complement_factor_half : 1 + phaseFactor (1 / 2) 1 = factorValue 1 (1 / 4) := by
@@ -376,7 +379,7 @@ theorem complement_factor_half : 1 + phaseFactor (1 / 2) 1 = factorValue 1 (1 / 
     have := phaseFactor_quarter 1
     simpa using this
   have i : phaseFactor (1 / 2) 1 = Complex.I := by
-    rw [phaseFactor, if_neg one_ne_zero]
+    rw [phaseFactor, ite_eq_right one_ne_zero]
     refine Eq.trans ?_ Complex.exp_pi_div_two_mul_I
     congr 1
     push_cast
@@ -406,9 +409,9 @@ variable {V : Type*} [Fintype V] [LinearOrder V] {m n : ℕ}
 def pivotGraph (G : SimpleGraph V) (u v : V) : SimpleGraph (Rest u v) where
   Adj i j := i ≠ j ∧ Xor (G.Adj i j)
     (Xor (G.Adj u i ∧ G.Adj v j) (G.Adj u j ∧ G.Adj v i))
-  symm i j h := ⟨h.1.symm, by
+  symm := ⟨fun i j h => ⟨h.1.symm, by
     have := h.2
-    rwa [G.adj_comm i j, xor_comm (G.Adj u i ∧ G.Adj v j)] at this⟩
+    rwa [G.adj_comm i j, xor_comm (G.Adj u i ∧ G.Adj v j)] at this⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
 omit [Fintype V] [LinearOrder V] in
@@ -491,7 +494,7 @@ theorem pivot_tensor (D : Diagram V m n) (u v : V) (a b : ℤ) (huv : D.graph.Ad
         signs (D.graph.comap Subtype.val) (fun w : Rest u v => f w) := by
       rw [signs, pairs_split huv.ne
         (fun i j => if D.graph.Adj i j then sign (f i * f j) else 1)
-        (fun i j => by simp only [D.graph.adj_comm i j, mul_comm (f i)]), if_pos huv]
+        (fun i j => by simp only [D.graph.adj_comm i j, mul_comm (f i)]), ite_eq_left huv]
       congr 1
       rw [Finset.prod_filter, Finset.prod_filter]
     have q : sign (f u * f v + f u * (∑ w ∈ A, f w + a) + f v * (∑ w ∈ B, f w + b)) =
@@ -531,7 +534,7 @@ theorem pivot_tensor (D : Diagram V m n) (u v : V) (a b : ℤ) (huv : D.graph.Ad
     rw [Finset.prod_filter]
     refine Finset.prod_congr rfl fun i _ => ?_
     by_cases hi : D.graph.Adj u i
-    · rw [if_pos hi, Finset.prod_filter]
+    · rw [ite_eq_left hi, Finset.prod_filter]
       simp [hi]
     · simp [hi]
   have hs : signs (D.pivot u v a b hout hin).graph c =
@@ -553,16 +556,16 @@ theorem pivot_tensor (D : Diagram V m n) (u v : V) (a b : ℤ) (huv : D.graph.Ad
       have := phaseFactor_intCast 1 (c w)
       simpa using this
     simp only [pivot, ← phaseFactor_mul]
-    congr 1
-    · congr 1
-      · congr 1
-        by_cases h : D.graph.Adj u w <;> simp [h, phaseFactor_intCast, phaseFactor_zero]
-      · by_cases h : D.graph.Adj v w <;> simp [h, phaseFactor_intCast, phaseFactor_zero]
-    · by_cases h : D.graph.Adj u w ∧ D.graph.Adj v w <;> simp [h, one, phaseFactor_zero]
+    by_cases h : D.graph.Adj u w <;> by_cases k : D.graph.Adj v w <;>
+      simp only [h, k, and_true, and_false, ite_true, ite_false, phaseFactor_intCast,
+        phaseFactor_zero, one]
+  have ho : (∏ i, if x i = c ((D.pivot u v a b hout hin).output i) then (1 : ℂ) else 0) =
+      ∏ i, if x i = c ⟨D.output i, hout i⟩ then (1 : ℂ) else 0 := rfl
+  have hi : (∏ i, if y i = c ((D.pivot u v a b hout hin).input i) then (1 : ℂ) else 0) =
+      ∏ i, if y i = c ⟨D.input i, hin i⟩ then (1 : ℂ) else 0 := rfl
   rw [hq, prod_cross (fun i : Rest u v => D.graph.Adj u i) (fun i => D.graph.Adj v i) c,
-    signTerm, hs, hp]
-  simp only [pivot]
-  ring_nf
+    signTerm, hs, hp, ho, hi]
+  ring
 
 /-- The pivot multiplier `±2` as a factored power of `sqrt(2)` and a Pauli phase. -/
 theorem pivot_factor (a b : ℤ) :

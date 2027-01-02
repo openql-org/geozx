@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.PhaseGadget
 
@@ -21,7 +21,7 @@ noncomputable def cyclotomicValue (a : Fin 4 → ℤ) (e : ℕ) : ℂ :=
 
 /-- The fourth power of `omega` is -1. -/
 theorem omega_pow_four : omega ^ 4 = -1 := by
-  rw [omega, ← Complex.exp_nat_mul, ← Complex.exp_pi_mul_I]
+  rw [omega, ← Complex.exp_natCast_mul, ← Complex.exp_pi_mul_I]
   congr 1
   push_cast
   ring
@@ -75,7 +75,7 @@ theorem cyclotomicValue_mul (a b : Fin 4 → ℤ) (e f : ℕ) :
 
 /-- A phase `q/4` evaluated at bit one is the power `ω^q`. -/
 theorem phaseFactor_quarter (q : ℤ) : phaseFactor (q / 4) 1 = omega ^ q := by
-  rw [phaseFactor, if_neg one_ne_zero, omega, ← Complex.exp_int_mul]
+  rw [phaseFactor, ite_eq_right one_ne_zero, omega, ← Complex.exp_intCast_mul]
   congr 1
   push_cast
   ring

@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.Tensor
 
@@ -54,7 +54,7 @@ theorem prod_hadamard {V : Type*} (S : Finset V) (b : V → Bit) (s : Bit) :
   classical
   rcases bit_cases s with rfl | rfl
   · simp [hadamard_zero_left]
-  · simp only [hadamard_one_left, one_ne_zero, if_false, Finset.prod_div_distrib,
+  · simp only [hadamard_one_left, one_ne_zero, ite_false, Finset.prod_div_distrib,
       Finset.prod_const]
     congr 1
     unfold parity
@@ -72,7 +72,7 @@ theorem axel_leaf_sum {V : Type*} (S : Finset V) (b : V → Bit) (α : ℝ) :
   have h0 := sqrt_two_ne_zero
   simp only [prod_hadamard, sum_bit, hg, hadamard_zero_left, hadamard_one_left]
   rcases bit_cases (parity S b) with hp | hp <;>
-    simp only [hp, phaseFactor, if_true, one_ne_zero, if_false] <;> field_simp
+    simp only [hp, phaseFactor, ite_true, one_ne_zero, ite_false] <;> field_simp
   · linear_combination (-1 : ℂ) * h2
   · linear_combination (-Complex.exp (Real.pi * α * Complex.I)) * h2
 
@@ -211,7 +211,7 @@ theorem pairs_split {a l : V} (hal : a ≠ l) (f : V → V → ℂ) (hf : ∀ u 
     Finset.prod_mul_distrib]
   rw [ha, hl]
   conv_rhs => rw [← join a l hal.symm]
-  simp only [lt_self_iff_false, if_false, Subtype.coe_lt_coe]
+  simp only [lt_self_iff_false, ite_false, Subtype.coe_lt_coe]
   ring
 
 /-- Reindex a spider-bit sum by the deleted pair and the remaining vertices. -/
@@ -244,9 +244,21 @@ omit [Fintype V] [LinearOrder V] in
 theorem link_symm (D : Diagram V m n) (b : V → Bit) (u v : V) :
     D.link b u v = D.link b v u := by
   by_cases h : D.graph.Adj u v
-  · simp only [link, if_pos h, if_pos h.symm]
+  · simp only [link, ite_eq_left h, ite_eq_left h.symm]
     exact hadamard_symm _ _
-  · simp only [link, if_neg h, if_neg fun e => h (D.graph.symm e)]
+  · simp only [link, ite_eq_right h, ite_eq_right fun e => h (D.graph.adj_symm e)]
+
+/-- A summand does not depend on the scalar of its diagram. -/
+theorem term_congr {D E : Diagram V m n} (graph : D.graph = E.graph)
+    (output : D.output = E.output) (input : D.input = E.input) (phase : D.phase = E.phase)
+    (x : Fin m → Bit) (y : Fin n → Bit) (b : V → Bit) : D.term x y b = E.term x y b := by
+  cases D
+  cases E
+  cases graph
+  cases output
+  cases input
+  cases phase
+  rfl
 
 /-- Support vertices, seen as vertices that remain. -/
 abbrev restSupport (a l : V) (S : Finset V) : Finset (Rest a l) :=
@@ -281,14 +293,15 @@ theorem term_split (D : Diagram V m n) {a l : V} {S : Finset V} (h : D.IsGadget 
     have ha : (D.remove h).graph.Adj u v ↔ D.graph.Adj u v := Iff.rfl
     unfold link
     by_cases h0 : D.graph.Adj u v
-    · rw [if_pos (ha.2 h0), if_pos h0]
-    · rw [if_neg (mt ha.1 h0), if_neg h0]
+    · rw [ite_eq_left (ha.2 h0), ite_eq_left h0]
+    · rw [ite_eq_right (mt ha.1 h0), ite_eq_right h0]
   unfold term
   simp only [e4]
   rw [prod_split_pair hal, pairs_split hal (D.link b) (D.link_symm b), e1, e2, e3,
     h.axel_phase, phaseFactor_zero]
   simp only [remove]
   ring_nf
+  rfl
 
 /-- Eliminate one gadget from the complete sum, under any weight on the other bits. -/
 theorem sum_remove (D : Diagram V m n) {a l : V} {S : Finset V} (h : D.IsGadget a l S)
@@ -373,9 +386,8 @@ theorem equal_support_fusion (h : D.IsGadget a l S) (h' : D.IsGadget a' l' S)
       have := (h.disjoint h' hl).1; simp at this; tauto⟩ = γ := by simp [fuse]
   have ht (c) : ((fuse h h' γ).remove g).term x y c =
       ((D.remove h').remove (h.after_remove h' hl)).term x y c := by
-    unfold term
-    congr 2
-    refine Finset.prod_congr rfl fun v _ => ?_
+    refine term_congr (by simp only [remove, fuse]) (by simp only [remove, fuse])
+      (by simp only [remove, fuse]) (funext fun v => ?_) x y c
     have hv : v.1.1 ≠ l := fun e => v.2.2 (Subtype.ext e)
     simp [remove, fuse, hv]
   simp_rw [hph, ht, hγ, phaseFactor_add_two_mul]
@@ -402,7 +414,7 @@ theorem gadget_pair_exists :
     ∃ D : Diagram (Fin 5) 1 1, D.IsGadget 1 2 {0} ∧ D.IsGadget 3 4 {0} ∧
       D.phase 2 = 1 / 4 ∧ D.phase 4 = 1 / 4 := by
   let e : List (Fin 5 × Fin 5) := [(1, 2), (2, 1), (1, 0), (0, 1), (3, 4), (4, 3), (3, 0), (0, 3)]
-  refine ⟨{ graph := ⟨fun u v => (u, v) ∈ e, by unfold Symmetric; decide, ⟨by decide⟩⟩
+  refine ⟨{ graph := ⟨fun u v => (u, v) ∈ e, ⟨by decide⟩, ⟨by decide⟩⟩
             phase := ![0, 0, 1 / 4, 0, 1 / 4]
             output := fun _ => 0
             input := fun _ => 0

@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.Cyclotomic
 import Mathlib.LinearAlgebra.Matrix.Kronecker
@@ -242,7 +242,7 @@ theorem Gate.matrix_castAdd {m : ℕ} (n : ℕ) (g : Gate m) :
     simp only [Gate.map, Gate.matrix, cnotMatrix, wireTensor, splitBits, Matrix.submatrix_apply,
       Equiv.coe_fn_mk, Matrix.kroneckerMap_apply, Matrix.of_apply, Matrix.one_apply, funext_iff,
       Fin.forall_fin_add, cnotMap, Function.update_apply, Fin.castAddEmb_apply, Fin.castAdd_inj,
-      ne, if_false, ite_and, mul_ite, mul_one, mul_zero]
+      ne, ite_false, ite_and, mul_ite, mul_one, mul_zero]
     split_ifs <;> rfl
 
 /-- A gate on the trailing wires is the right Kronecker factor. -/
@@ -268,7 +268,7 @@ theorem Gate.matrix_natAdd (m : ℕ) {n : ℕ} (g : Gate n) :
     simp only [Gate.map, Gate.matrix, cnotMatrix, wireTensor, splitBits, Matrix.submatrix_apply,
       Equiv.coe_fn_mk, Matrix.kroneckerMap_apply, Matrix.of_apply, Matrix.one_apply, funext_iff,
       Fin.forall_fin_add, cnotMap, Function.update_apply, Fin.natAddEmb_apply, Fin.natAdd_inj,
-      ne, if_false, ite_and, ite_mul, one_mul, zero_mul]
+      ne, ite_false, ite_and, ite_mul, one_mul, zero_mul]
 
 /-! ### Programs -/
 

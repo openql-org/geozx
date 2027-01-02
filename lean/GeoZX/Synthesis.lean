@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.PauliFlow
 import Mathlib.Algebra.BigOperators.Field
@@ -177,18 +177,15 @@ theorem controlled_u (θ φ l γ : ℝ) :
   obtain ⟨q1, q2, q3, q4⟩ := rz_entries (-(φ + l) / 2)
   obtain ⟨r1, r2, r3, r4⟩ := rz_entries ((l - φ) / 2)
   obtain ⟨v1, v2, v3, v4⟩ := u3_entries θ φ l
+  have half : (Real.pi * (-θ / 2 : ℝ) / 2 : ℂ) = -(Real.pi * (θ / 2 : ℝ) / 2) := by
+    push_cast
+    ring
   have hs : Complex.sin (Real.pi * (-θ / 2 : ℝ) / 2) =
       -Complex.sin (Real.pi * (θ / 2 : ℝ) / 2) := by
-    rw [← Complex.sin_neg]
-    congr 1
-    push_cast
-    ring
+    rw [half, Complex.sin_neg]
   have hc : Complex.cos (Real.pi * (-θ / 2 : ℝ) / 2) =
       Complex.cos (Real.pi * (θ / 2 : ℝ) / 2) := by
-    rw [← Complex.cos_neg]
-    congr 1
-    push_cast
-    ring
+    rw [half, Complex.cos_neg]
   have dbl : (Real.pi * θ / 2 : ℂ) = 2 * (Real.pi * (θ / 2 : ℝ) / 2) := by
     push_cast
     ring
@@ -223,7 +220,7 @@ theorem controlled_u (θ φ l γ : ℝ) :
   · ext r c
     rcases bit_cases r with rfl | rfl <;> rcases bit_cases c with rfl | rfl <;>
       simp only [mul_bit, a1, a2, a3, a4, b1, b2, b3, b4, p1, p2, p3, p4, q1, q2, q3, q4, r1, r2,
-        r3, r4, Matrix.one_apply, if_true, zero_ne_one, one_ne_zero, if_false]
+        r3, r4, Matrix.one_apply, ite_true, zero_ne_one, one_ne_zero, ite_false]
     · linear_combination (S ^ 2 + C ^ 2) * m0 + cs
     · ring
     · ring
@@ -264,7 +261,7 @@ theorem parity_expansion {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι
       have h : ∏ i ∈ S, y i = 1 - 2 * ((parity S b).val : ℝ) := by linarith
       rw [h]
       rcases bit_cases (b a) with h | h <;> rcases bit_cases (parity S b) with k | k <;>
-        (simp [y, h, k, h11, c1]; try norm_num)
+        norm_num [y, h, k, h11, c1]
   have expand (f : ι → ℝ) :
       ∑ S : Finset ι, (-1 : ℝ) ^ S.card * ∏ i ∈ S, f i = ∏ i, (1 - f i) := by
     have h := Finset.prod_one_add (f := fun i => -f i) (s := (Finset.univ : Finset ι))
@@ -390,7 +387,7 @@ theorem step_matrix (B : PhaseBlock n) (g : BlockGate n) :
   ext r x
   rw [Matrix.mul_apply]
   simp only [matrix, Matrix.of_apply, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
-    if_true]
+    ite_true]
   cases g with
   | cnot c t d =>
     have e : (fun q => parity ((B.step (.cnot c t d)).support q) x) =
@@ -408,7 +405,7 @@ theorem step_matrix (B : PhaseBlock n) (g : BlockGate n) :
     by_cases h : r = fun q => parity (B.support q) x
     · subst h
       simp
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       by_cases k : ∀ j, j ≠ q → r j = parity (B.support j) x
       · have : r q ≠ parity (B.support q) x := fun e =>
           h (funext fun j => if hj : j = q then hj ▸ e else k j hj)
@@ -454,11 +451,12 @@ theorem resynthesis (a b : List (BlockGate n))
     gatesMatrix (a.map BlockGate.gate) = gatesMatrix (b.map BlockGate.gate) := by
   rw [← block_matrix, ← block_matrix]
   ext r x
-  simp only [matrix, Matrix.of_apply, phases_merge, linear]
-  congr 1
-  refine Finset.prod_congr rfl fun S _ => ?_
-  obtain ⟨k, h⟩ := phase S
-  rw [h, phaseFactor_add_two_mul]
+  have phases : ∏ S, phaseFactor ((a.foldl step (start n)).total S) (parity S x) =
+      ∏ S, phaseFactor ((b.foldl step (start n)).total S) (parity S x) := by
+    refine Finset.prod_congr rfl fun S _ => ?_
+    obtain ⟨k, h⟩ := phase S
+    rw [h, phaseFactor_add_two_mul]
+  simp only [matrix, Matrix.of_apply, phases_merge, linear, phases]
 
 end PhaseBlock
 

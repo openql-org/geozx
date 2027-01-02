@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+# SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 name = "geozx_formal"
 version = "0.0.1"
 defaultTargets = ["GeoZX"]
@@ -10,9 +10,9 @@ warningAsError = true
 [[lean_lib]]
 name = "GeoZX"
 
-# Must match lean-toolchain: this Mathlib revision targets Lean v4.30.0-rc2.
+# Must match lean-toolchain: this Mathlib revision is the tag v4.37.1 for Lean v4.37.1.
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "85e6e1b45ac3992b8b08b789e314e2b2adf4d5c5"
+rev = "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf"

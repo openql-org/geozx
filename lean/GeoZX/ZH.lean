@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.PhaseGadget
 import Mathlib.LinearAlgebra.Matrix.Rank
@@ -82,7 +82,7 @@ theorem parity_polynomial {ι : Type*} [DecidableEq ι] (S : Finset ι) (m : ι 
       -2 * ∑ T ∈ S.powerset.erase ∅, (-2) ^ (T.card - 1) * ((∏ i ∈ T, m i).val : ℤ) := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun T hT => ?_
-    have pos : 0 < T.card := Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2
+    have pos : 0 < T.card := Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1
       (Finset.ne_of_mem_erase hT))
     rw [Finset.prod_mul_distrib, Finset.prod_const, prod, ← mul_assoc, ← pow_succ',
       Nat.sub_add_cancel pos]
@@ -130,10 +130,10 @@ theorem rank_submatrix_le_rank {K C D : Type*} [Field K] [Fintype C] [Fintype D]
 theorem exists_independent_rows {K : Type*} [Field K] (M : Matrix A B K) :
     ∃ f : Fin M.rank → A, LinearIndependent K (M.submatrix f id).row := by
   obtain ⟨κ, a, inj, span, li⟩ := exists_linearIndependent' K M.row
-  haveI : Finite κ := Finite.of_injective a inj
-  letI : Fintype κ := Fintype.ofFinite κ
+  have : Finite κ := Finite.of_injective a inj
+  let : Fintype κ := Fintype.ofFinite κ
   have card : Fintype.card κ = M.rank := by
-    rw [Matrix.rank_eq_finrank_span_row, ← span, finrank_span_eq_card li]
+    rw [← Matrix.finrank_span_range_row, ← span, finrank_span_eq_card li]
   exact ⟨a ∘ (Fintype.equivFinOfCardEq card).symm, li.comp _ (Equiv.injective _)⟩
 
 /-- A matrix of rank `r` over a field has a nonzero minor of size `r`. -/
@@ -141,14 +141,14 @@ theorem exists_nonzero_minor {K : Type*} [Field K] (M : Matrix A B K) :
     ∃ (f : Fin M.rank → A) (g : Fin M.rank → B), (M.submatrix f g).det ≠ 0 := by
   obtain ⟨f, hf⟩ := exists_independent_rows M
   have r : (M.submatrix f id)ᵀ.rank = M.rank := by
-    rw [Matrix.rank_transpose, Matrix.rank_eq_finrank_span_row, finrank_span_eq_card hf,
+    rw [Matrix.rank_transpose, ← Matrix.finrank_span_range_row, finrank_span_eq_card hf,
       Fintype.card_fin]
   obtain ⟨g, hg⟩ := exists_independent_rows (M.submatrix f id)ᵀ
   let c : Fin M.rank ≃ Fin (M.submatrix f id)ᵀ.rank := finCongr r.symm
   refine ⟨f, g ∘ c, ?_⟩
   have li : LinearIndependent K (M.submatrix f (g ∘ c))ᵀ.row := hg.comp c c.injective
   rw [← Matrix.det_transpose]
-  exact ((Matrix.isUnit_iff_isUnit_det _).1 (Matrix.linearIndependent_rows_iff_isUnit.1 li)).ne_zero
+  exact ((Matrix.isUnit_iff_isUnit_det _).1 (Matrix.linearIndependent_row_iff_isUnit.1 li)).ne_zero
 
 omit [Fintype A] [Fintype B] in
 theorem minor_map {R L : Type*} [CommRing R] [Field L] (χ : R →+* L) (M : Matrix A B R) {r : ℕ}

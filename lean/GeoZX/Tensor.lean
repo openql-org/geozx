@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -136,18 +136,20 @@ theorem tensor_eq_sum_term (D : Diagram V m n) (x : Fin m → Bit) (y : Fin n �
     · simp only [legs, Sum.elim_inl, funext_iff]
       by_cases h : ∀ v w, d v w = b v
       · simp [h]
-      · rw [if_neg h]
+      · rw [ite_eq_right h]
         push Not at h
         obtain ⟨v, w, hw⟩ := h
         exact Finset.prod_eq_zero (mem_univ v)
-          (Finset.prod_eq_zero (mem_univ w) (if_neg hw))
+          (Finset.prod_eq_zero (mem_univ w) (ite_eq_right hw))
     · congr 1
       · rw [← Fintype.prod_fiberwise D.output]
         refine Finset.prod_congr rfl fun v _ => Finset.prod_congr rfl fun i _ => ?_
         simp [legs, i.2]
+        congr
       · rw [← Fintype.prod_fiberwise D.input]
         refine Finset.prod_congr rfl fun v _ => Finset.prod_congr rfl fun i _ => ?_
         simp [legs, i.2]
+        congr
   have edges :
       (∏ e : {p : V × V // p.1 < p.2 ∧ D.graph.Adj p.1 p.2},
         hadamard (b e.1.1) (b e.1.2)) =
@@ -159,7 +161,7 @@ theorem tensor_eq_sum_term (D : Diagram V m n) (x : Fin m → Bit) (y : Fin n �
     by_cases h : p.1 < p.2 <;> simp [h, link]
   simp_rw [Finset.prod_mul_distrib, legsProd]
   rw [Finset.sum_eq_single (fun v _ => b v)]
-  · simp only [if_true, one_mul, term, ← edges]
+  · simp only [ite_true, one_mul, term, ← edges]
     ring
   · intro d _ h
     simp [h]

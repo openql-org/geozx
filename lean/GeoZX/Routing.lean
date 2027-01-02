@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.Program
 
@@ -85,7 +85,7 @@ theorem onWire_pair_apply {n : ℕ} {p q : Fin n} (h : p ≠ q) (u v : Matrix Bi
       · subst hj
         simp
       · simp [hj]
-    rw [onWire_apply, onWire_apply, if_pos h1]
+    rw [onWire_apply, onWire_apply, ite_eq_left h1]
     simp only [h2, Function.update_self, Function.update_of_ne h.symm, mul_ite, mul_zero]
   · intro s _ hs
     rw [onWire_apply, onWire_apply]
@@ -169,7 +169,7 @@ def lowerCnot (c t : Fin n) : List (Gate n) :=
 theorem lowerCnot_matrix {c t : Fin n} (h : c ≠ t) :
     gatesMatrix (lowerCnot native c t) = cnotMatrix c t := by
   unfold lowerCnot
-  rw [dif_neg h]
+  rw [dite_eq_right h]
   split_ifs
   · simp [gatesMatrix, Gate.matrix]
   · simp only [gatesMatrix, Gate.matrix, one_mul]
@@ -189,8 +189,8 @@ theorem lowerCnot_native {c t : Fin n} (h : native c t ∨ native t c) :
 theorem lowerCnot_count {c t : Fin n} (h : c ≠ t) :
     (lowerCnot native c t).countP Gate.isCnot = 1 := by
   unfold lowerCnot
-  rw [dif_neg h]
-  split_ifs <;> simp [Gate.isCnot]
+  rw [dite_eq_right h]
+  split_ifs <;> rfl
 
 /-- A SWAP as three CNOTs, each lowered to a native direction. -/
 def lowerSwap (a b : Fin n) : List (Gate n) :=
@@ -376,7 +376,7 @@ theorem Program.exists_routable (irreflexive : ∀ q, ¬native q q) (p : Program
   refine ⟨fun c t => if h : ∃ via, Admissible native c via t then h.choose else [], ?_⟩
   intro c t d hm
   have h := exists_admissible native irreflexive (reach c t d hm) d
-  simp only [dif_pos h]
+  simp only [dite_eq_left h]
   exact h.choose_spec
 
 end Lowering

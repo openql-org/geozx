@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.GFlow
 
@@ -162,7 +162,7 @@ theorem Covariant.measure {S O : Finset V} {κ : ℂ} {ψ : State V} (h : Covari
         root α * ψ (Function.update (b + indicator (S.erase u)) u 1)) =
       (κ * if u ∈ S then root α else 1) * sign (∑ v ∈ O.erase u, b v) *
         (invSqrtTwo * (ψ (Function.update b u 0) + root α * ψ (Function.update b u 1))) := by
-    simp only [indicator, hs, ho, if_false, add_zero, zero_mul, sign_zero, mul_one] at h0 h1 ⊢
+    simp only [indicator, hs, ho, ite_false, add_zero, zero_mul, sign_zero, mul_one] at h0 h1 ⊢
     linear_combination invSqrtTwo * h0 + invSqrtTwo * root α * h1
   by_cases hs : u ∈ S
   · by_cases ho : u ∈ O
@@ -172,7 +172,7 @@ theorem Covariant.measure {S O : Finset V} {κ : ℂ} {ψ : State V} (h : Covari
         · exact c.1
         · exact absurd hs c.1
       have q := root_sq_of_y hy
-      simp only [indicator, hs, ho, if_true, zero_add, h11, one_mul, sign_zero, sign_one,
+      simp only [indicator, hs, ho, ite_true, zero_add, h11, one_mul, sign_zero, sign_one,
         mul_one] at h0 h1 ⊢
       linear_combination invSqrtTwo * h1 + invSqrtTwo * root α * h0 -
         (invSqrtTwo * κ * sign (∑ v ∈ O.erase u, b v) * ψ (Function.update b u 1)) * q
@@ -182,7 +182,7 @@ theorem Covariant.measure {S O : Finset V} {κ : ℂ} {ψ : State V} (h : Covari
         · exact absurd (c.2.1 hs) ho
         · exact absurd hs c.1
       have q := root_sq_of_x hx
-      simp only [indicator, hs, ho, if_true, if_false, zero_add, h11, zero_mul, sign_zero,
+      simp only [indicator, hs, ho, ite_true, ite_false, zero_add, h11, zero_mul, sign_zero,
         mul_one] at h0 h1 ⊢
       linear_combination invSqrtTwo * h1 + invSqrtTwo * root α * h0 -
         (invSqrtTwo * κ * sign (∑ v ∈ O.erase u, b v) * ψ (Function.update b u 1)) * q
@@ -212,7 +212,7 @@ theorem Covariant.outcomes {S O : Finset V} {κ : ℂ} {ψ : State V} (h : Covar
         · exact absurd hs c.1
         · exact absurd hs c.1
       have q := root_sq_of_x hx
-      simp only [indicator, hs, ho, if_true, zero_add, h11, one_mul, sign_zero, sign_one,
+      simp only [indicator, hs, ho, ite_true, zero_add, h11, one_mul, sign_zero, sign_one,
         mul_one] at h0 h1 ⊢
       linear_combination invSqrtTwo * h1 + invSqrtTwo * root α * h0 +
         (invSqrtTwo * κ * sign (∑ v ∈ O.erase u, b v) * ψ (Function.update b u 1)) * q
@@ -222,7 +222,7 @@ theorem Covariant.outcomes {S O : Finset V} {κ : ℂ} {ψ : State V} (h : Covar
         · exact c.1
         · exact absurd c.2 ho
       have q := root_sq_of_y hy
-      simp only [indicator, hs, ho, if_true, if_false, zero_add, h11, zero_mul, sign_zero,
+      simp only [indicator, hs, ho, ite_true, ite_false, zero_add, h11, zero_mul, sign_zero,
         mul_one] at h0 h1 ⊢
       linear_combination invSqrtTwo * h1 + invSqrtTwo * root α * h0 +
         (invSqrtTwo * κ * sign (∑ v ∈ O.erase u, b v) * ψ (Function.update b u 1)) * q
@@ -232,7 +232,7 @@ theorem Covariant.outcomes {S O : Finset V} {κ : ℂ} {ψ : State V} (h : Covar
       · exact absurd c.1 hs
       · exact c.2
       · exact c.2
-    simp only [indicator, hs, ho, if_true, if_false, add_zero, one_mul, sign_zero, sign_one,
+    simp only [indicator, hs, ho, ite_true, ite_false, add_zero, one_mul, sign_zero, sign_one,
       mul_one] at h0 h1 ⊢
     linear_combination invSqrtTwo * h0 + invSqrtTwo * root α * h1
 
@@ -256,7 +256,7 @@ theorem even_y_count (G : SimpleGraph V) (S : Finset V) :
       Finset.inter_comm]
   rw [c, natCast_bit] at h
   by_contra hn
-  rw [if_pos (Nat.not_even_iff_odd.1 hn)] at h
+  rw [ite_eq_left (Nat.not_even_iff_odd.1 hn)] at h
   exact zero_ne_one h
 
 /-- `(ζη)⁻¹` together with the phases of future Y factors is the recorded factor. -/
@@ -284,7 +284,7 @@ theorem specified_factor (D : Diagram V m n) (S P : Finset V) {u : V} (hu : u �
           · exact absurd ho c.2
           · exact c.1
           · exact absurd hs c.1)
-        simp only [y, r, hs, ho, and_self, if_true]
+        simp only [y, r, hs, ho, and_self, ite_true]
         linear_combination (root (D.phase w) * root (D.phase w)) * hI - q
       · have q := root_sq_of_x (α := D.phase w) (by
           rcases c with c | c | c
@@ -303,7 +303,7 @@ theorem specified_factor (D : Diagram V m n) (S P : Finset V) {u : V} (hu : u �
           · exact absurd hs c.1
           · exact absurd hs c.1)
         have ho' : u ∈ oddNeighborhood D.graph S := ho
-        simp only [localFactor, y, r, hs, ho, ho', and_self, if_true]
+        simp only [localFactor, y, r, hs, ho, ho', and_self, ite_true]
         linear_combination (-(root (D.phase u) * root (D.phase u))) * hI + q
       · have q := root_sq_of_y (α := D.phase u) (by
           rcases target with c | c | c
@@ -311,7 +311,7 @@ theorem specified_factor (D : Diagram V m n) (S P : Finset V) {u : V} (hu : u �
           · exact c.1
           · exact absurd c.2 ho)
         have ho' : u ∉ oddNeighborhood D.graph S := ho
-        simp only [localFactor, y, r, hs, ho, ho', and_false, if_true, if_false, one_mul]
+        simp only [localFactor, y, r, hs, ho, ho', and_false, ite_true, ite_false, one_mul]
         linear_combination -q
     · simp [localFactor, y, r, hs]
   -- All Y factors, split at the measured wires.
@@ -367,7 +367,7 @@ theorem pastSign_sq (D : Diagram V m n) (S P : Finset V)
           · exact absurd ho c.2
           · exact c.1
           · exact absurd hs c.1)
-        simp only [hs, ho, if_true]
+        simp only [hs, ho, ite_true]
         linear_combination (root (D.phase w) * root (D.phase w)) * hI - q
       · have q := root_sq_of_x (α := D.phase w) (by
           rcases c with c | c | c
@@ -393,7 +393,7 @@ theorem local_angles (α : ℝ) :
     have := phaseFactor_intCast 1 1
     simpa [sign] using this
   have half : phaseFactor (1 / 2) 1 = Complex.I := by
-    rw [phaseFactor, if_neg one_ne_zero]
+    rw [phaseFactor, ite_eq_right one_ne_zero]
     refine Eq.trans ?_ Complex.exp_pi_div_two_mul_I
     congr 1
     push_cast
@@ -456,7 +456,7 @@ theorem pauliRun_eq_project_zero (D : Diagram V m n) {layer : V → ℕ} {g : V 
           measure (D.phase u) u 0 ψ := by
       rcases bit_cases (s u) with h | h
       · simp [h]
-      · rw [h, if_neg one_ne_zero]
+      · rw [h, ite_eq_right one_ne_zero]
         exact pauliCorrect_measure D g P huP (hg.target u hu)
           (fun w hw => hg.others u hu w (fun e => huP (e ▸ hw)) (past w hw u (by simp)))
           (stable u (by simp))

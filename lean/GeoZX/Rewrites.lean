@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.PauliFlow
 
@@ -30,7 +30,7 @@ theorem z_fusion (α β : ℝ) (l : ι → Bit) (r : κ → Bit) :
       zSpider β (Sum.elim r fun _ : Unit => s) = zSpider (α + β) (Sum.elim l r) := by
   rw [sum_bit]
   simp only [zSpider, Sum.forall, Sum.elim_inl, Sum.elim_inr, exp_phase_add, forall_const,
-    zero_ne_one, one_ne_zero, and_true, and_false, if_false, add_zero, zero_add, ite_and]
+    zero_ne_one, one_ne_zero, and_true, and_false, ite_false, add_zero, zero_add, ite_and]
   split_ifs <;> simp
 
 /-- X fusion along one Plain edge adds the phases, with no scalar. -/
@@ -45,7 +45,7 @@ theorem x_fusion (α β : ℝ) (l : ι → Bit) (r : κ → Bit) :
     Fintype.card_sum, Fintype.card_unit, pow_add, pow_one, Finset.univ_unique,
     Finset.sum_singleton, add_zero]
   rcases bit_cases (∑ i, l i) with h | h <;> rcases bit_cases (∑ i, r i) with k | k <;>
-    simp only [h, k, h11, zero_add, add_zero, if_true, one_ne_zero, if_false] <;>
+    simp only [h, k, h11, zero_add, add_zero, ite_true, one_ne_zero, ite_false] <;>
     field_simp <;> rw [pow_two, h2] <;> ring
 
 /-- A two-legged zero-phase spider of either color is an identity wire. -/
@@ -85,7 +85,7 @@ theorem hopf (α β : ℝ) (l : ι → Bit) (r : κ → Bit) :
     Fin.forall_fin_two, Fintype.sum_sum_type, Fin.sum_univ_two, Fintype.card_sum,
     Fintype.card_fin, pow_add, Matrix.cons_val_zero, Matrix.cons_val_one]
   rw [pow_two, h2]
-  simp only [h11, zero_ne_one, one_ne_zero, and_true, and_false, and_self, if_false, add_zero,
+  simp only [h11, zero_ne_one, one_ne_zero, and_true, and_false, and_self, ite_false, add_zero,
     zero_add, zero_mul]
   ring
 
@@ -126,9 +126,11 @@ theorem color_change [DecidableEq ι] (α : ℝ) (legs : ι → Bit) :
     rw [← Finset.mul_sum, ← Fintype.prod_sum fun i t => (if t = b then (1 : ℂ) else 0) *
       hadamard t (legs i)]
     simp
-  rw [e, sum_bit, prod_hadamard, prod_hadamard, xSpider]
-  simp only [phaseFactor, parity, if_true, one_ne_zero, if_false, Finset.card_univ]
-  ring_nf
+  have x : xSpider α legs = (1 + (if parity univ legs = 0 then 1 else -1) *
+      Complex.exp (Real.pi * α * Complex.I)) / (Real.sqrt 2 : ℂ) ^ Fintype.card ι := rfl
+  rw [e, sum_bit, prod_hadamard, prod_hadamard, x]
+  simp only [phaseFactor, ite_true, one_ne_zero, ite_false, Finset.card_univ]
+  split_ifs <;> ring
 
 /-- Two parallel H edges cancel with factor `1/2`. -/
 theorem parallel_hadamard (a b : Bit) : hadamard a b * hadamard a b = 1 / 2 := by

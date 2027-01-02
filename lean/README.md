@@ -14,7 +14,7 @@ remains std-only; Lean is not a runtime or Cargo build dependency.
 
 Install elan using the [official Lean installation guide](https://lean-lang.org/install/manual/).
 It selects the toolchain pinned in lean-toolchain. The first command below downloads prebuilt
-Mathlib modules; with them the folder `lean/.lake` needs about 7 GB.
+Mathlib modules.
 
 ```sh
 cd lean

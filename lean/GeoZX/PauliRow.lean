@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.PauliFlow
 import Mathlib.Data.Matrix.Mul
@@ -183,8 +183,10 @@ theorem signed_matrix (r : PauliRow ι) (s : Bit)
     (h : r.phase = yCount r.x r.z + double s) :
     r.matrix = sign s • (canonical r.x r.z).matrix := by
   ext a c
-  simp only [matrix, canonical, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, h, iPow_add,
-    iPow_double]
+  have entry : (canonical r.x r.z).matrix a c =
+      if a = c + r.x then iPow (yCount r.x r.z) * sign (r.z ⬝ᵥ c) else 0 := rfl
+  rw [Matrix.smul_apply, entry]
+  simp only [matrix, Matrix.of_apply, smul_eq_mul, h, iPow_add, iPow_double]
   split_ifs
   · ring
   · simp
@@ -239,7 +241,7 @@ theorem h_conjugation (r : PauliRow (Fin n)) (q : Fin n) :
     refine forall_congr' fun j => forall_congr' fun hj => ?_
     simp [h, hj, e]
   by_cases hc : ∀ j, j ≠ q → a j = (c + r.x) j
-  · rw [if_pos hc, if_pos (cond.1 hc)]
+  · rw [ite_eq_left hc, ite_eq_left (cond.1 hc)]
     have key : sign (a q * (c q + r.x q)) * sign (r.z ⬝ᵥ c) =
         sign (r.x q * r.z q) * sign ((r.h q).z ⬝ᵥ (a + (r.h q).x)) *
           sign ((a q + r.z q) * c q) := by
@@ -267,7 +269,7 @@ theorem h_conjugation (r : PauliRow (Fin n)) (q : Fin n) :
       rw [h, iPow_add, iPow_double]
     rw [hp]
     linear_combination (iPow r.phase * (Real.sqrt 2 : ℂ)⁻¹) * key
-  · rw [if_neg hc, if_neg fun e => hc (cond.2 e)]
+  · rw [ite_eq_right hc, ite_eq_right fun e => hc (cond.2 e)]
     simp
 
 theorem onWire_zMatrix (q : Fin n) (α : ℝ) :
@@ -276,18 +278,18 @@ theorem onWire_zMatrix (q : Fin n) (α : ℝ) :
   rw [onWire_apply, zMatrix, Matrix.diagonal_apply, Matrix.diagonal_apply]
   by_cases h : a = c
   · simp [h]
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     by_cases h' : ∀ j, j ≠ q → a j = c j
-    · rw [if_pos h', if_neg]
+    · rw [ite_eq_left h', ite_eq_right]
       intro e
       exact h (funext fun j => if hj : j = q then hj ▸ e else h' j hj)
-    · rw [if_neg h']
+    · rw [ite_eq_right h']
 
 theorem phaseFactor_half (b : Bit) : phaseFactor (1 / 2) b = iPow (b.val : ZMod 4) := by
   rcases bit_cases b with rfl | rfl
   · simp [phaseFactor, iPow_zero]
   · have v : (((1 : Bit).val : ZMod 4)).val = 1 := by decide
-    rw [phaseFactor, if_neg one_ne_zero, iPow, v, pow_one]
+    rw [phaseFactor, ite_eq_right one_ne_zero, iPow, v, pow_one]
     refine Eq.trans ?_ Complex.exp_pi_div_two_mul_I
     congr 1
     push_cast
@@ -357,9 +359,9 @@ theorem cnot_conjugation (r : PauliRow (Fin n)) {c t : Fin n} (d : c ≠ t) :
   have e : a = cnotMap c t b + cnotMap c t r.x ↔ a + cnotMap c t r.x = cnotMap c t b := by
     rw [bits_eq_add, eq_comm]
   by_cases h : a + cnotMap c t r.x = cnotMap c t b
-  · rw [if_pos (e.2 h), if_pos h, h, cnot_dot d]
+  · rw [ite_eq_left (e.2 h), ite_eq_left h, h, cnot_dot d]
     ring
-  · rw [if_neg fun h' => h (e.1 h'), if_neg h]
+  · rw [ite_eq_right fun h' => h (e.1 h'), ite_eq_right h]
     simp
 
 /-- H preserves commutation parities. -/

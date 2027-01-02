@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.PauliFlow
 import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -88,7 +88,7 @@ theorem directed_triangle {T : Type*} (a b c : Realization T) :
   unfold directed
   by_cases h : a.map = b.map
   · by_cases k : b.map = c.map
-    · rw [if_pos (h.trans k), if_pos h, if_pos k]
+    · rw [ite_eq_left (h.trans k), ite_eq_left h, ite_eq_left k]
       refine le_trans (ENNReal.ofReal_le_ofReal ?_) ENNReal.ofReal_add_le
       linarith
     · simp [k]
@@ -105,7 +105,7 @@ theorem directed_combine {T U W : Type*} (op : T → U → W) (a a' : Realizatio
   unfold directed Realization.combine
   by_cases h : a.map = a'.map
   · by_cases k : b.map = b'.map
-    · rw [if_pos (by simp [h, k]), if_pos h, if_pos k]
+    · rw [ite_eq_left (by simp [h, k]), ite_eq_left h, ite_eq_left k]
       refine le_trans (ENNReal.ofReal_le_ofReal ?_) ENNReal.ofReal_add_le
       linarith
     · simp [k]

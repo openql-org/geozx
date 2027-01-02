@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.Elimination
 import Mathlib.Data.List.Sort
@@ -55,10 +55,10 @@ theorem signs_eq_edgeForm (G : SimpleGraph V) (b : V → Bit) :
 theorem natCast_bit (k : ℕ) : (k : Bit) = if Odd k then 1 else 0 := by
   have two (r : Bit) : r + r = 0 := by revert r; decide
   rcases Nat.even_or_odd k with h | h
-  · rw [if_neg (Nat.not_odd_iff_even.2 h)]
+  · rw [ite_eq_right (Nat.not_odd_iff_even.2 h)]
     obtain ⟨r, rfl⟩ := h
     simp [two]
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     obtain ⟨r, rfl⟩ := h
     push_cast
     rw [two_mul, two, zero_add]
@@ -111,7 +111,7 @@ theorem edgeForm_add (G : SimpleGraph V) (S : Finset V) (b : V → Bit) :
   refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
   by_cases h : u < v
   · by_cases h' : G.Adj u v
-    · simp only [h, h', if_true, Pi.add_apply]
+    · simp only [h, h', ite_true, Pi.add_apply]
       ring
     · simp [h, h']
   · simp [h]
@@ -270,7 +270,7 @@ theorem run_eq_project_zero (D : Diagram V m n) {layer : V → ℕ} {g : V → F
         else correct D g u (measure (D.phase u) u (s u) ψ)) = measure (D.phase u) u 0 ψ := by
       rcases bit_cases (s u) with h | h
       · simp [h]
-      · rw [h, if_neg one_ne_zero]
+      · rw [h, ite_eq_right one_ne_zero]
         exact correct_measure D g _ (stable u (by simp)) self ((hg.focused u hu u hu).2 rfl)
     rw [run, project, step]
     rw [List.nodup_cons] at nodup
@@ -379,12 +379,12 @@ theorem project_tensor (D : Diagram V m n) (hin : Function.Injective D.input)
       congr 1
       · refine Finset.prod_congr rfl fun v hv => ?_
         rw [← listSet, List.mem_toFinset] at hv
-        rw [if_pos hv, shift]
+        rw [ite_eq_left hv, shift]
       · refine Finset.prod_congr rfl fun i _ => ?_
         have : D.output i ∉ l := fun hl => (complete _).1 hl i rfl
-        rw [if_neg this, add_zero, hx i]
+        rw [ite_eq_right this, add_zero, hx i]
     have outs : (∏ i, if x i = f (D.output i) then (1 : ℂ) else 0) = 1 :=
-      Finset.prod_eq_one fun i _ => if_pos (hx i)
+      Finset.prod_eq_one fun i _ => ite_eq_left (hx i)
     have power : (Real.sqrt 2 : ℂ) ^
           (2 * (Fintype.card V : ℤ) - n - m - (edgeCount D.graph : ℤ)) *
         invSqrtTwo ^ l.length * invSqrtTwo ^ (univ.filter fun v => ∀ i, D.input i ≠ v).card =
@@ -394,13 +394,13 @@ theorem project_tensor (D : Diagram V m n) (hin : Function.Injective D.input)
       rw [p, p, ← zpow_add₀ sqrt_two_ne_zero, ← zpow_add₀ sqrt_two_ne_zero, cardIn, cardOut]
       congr 1
       ring
-    simp only [signTerm, resource, if_pos (cond.2 hx), phases, outs, ← power]
+    simp only [signTerm, resource, ite_eq_left (cond.2 hx), phases, outs, ← power]
     ring
   · have zero : (∏ i, if x i = f (D.output i) then (1 : ℂ) else 0) = 0 := by
       push Not at hx
       obtain ⟨i, hi⟩ := hx
-      exact Finset.prod_eq_zero (mem_univ i) (if_neg hi)
-    simp [signTerm, if_neg (mt cond.1 hx), zero]
+      exact Finset.prod_eq_zero (mem_univ i) (ite_eq_right hi)
+    simp [signTerm, ite_eq_right (mt cond.1 hx), zero]
 
 /-- **Gflow soundness.** For every outcome assignment the corrected measurement run is the
 source tensor exactly, with its scalar and phase, on every ordered input and output. -/
@@ -432,9 +432,9 @@ omit [LinearOrder V] in
 /-- Every layer function admits a valid measurement order. -/
 theorem exists_order (layer : V → ℕ) : ∃ l, IsOrder layer l := by
   let r : V → V → Prop := fun u v => layer v ≤ layer u
-  haveI : DecidableRel r := fun _ _ => Nat.decLe _ _
-  haveI : Std.Total r := ⟨fun a b => Nat.le_total _ _⟩
-  haveI : IsTrans V r := ⟨fun _ _ _ h1 h2 => Nat.le_trans h2 h1⟩
+  have : DecidableRel r := fun _ _ => Nat.decLe _ _
+  have : Std.Total r := ⟨fun a b => Nat.le_total _ _⟩
+  have : IsTrans V r := ⟨fun _ _ _ h1 h2 => Nat.le_trans h2 h1⟩
   let S : Finset V := univ.filter fun v => layer v ≠ 0
   have p := List.perm_insertionSort r S.toList
   exact ⟨S.toList.insertionSort r, p.nodup_iff.2 S.nodup_toList,

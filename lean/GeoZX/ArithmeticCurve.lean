@@ -222,7 +222,7 @@ theorem accepts_iff : (n : ℕ) → (M : Matrix (Fin n) (Fin n) K) → Mᵀ = M 
         by_contra hj
         have v := value (-(M j.succ j.succ + 1) / (2 * M 0 j.succ)) (Pi.single j 1)
         simp only [h, Pi.single_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, one_mul,
-          sum_ite_eq', mem_univ, if_true, zero_add] at v
+          sum_ite_eq', mem_univ, ite_true, zero_add] at v
         have cancel : 2 * (-(M j.succ j.succ + 1) / (2 * M 0 j.succ)) * M 0 j.succ =
             -(M j.succ j.succ + 1) := by
           field_simp

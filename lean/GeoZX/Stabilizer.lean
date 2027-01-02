@@ -1,6 +1,6 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import GeoZX.CutRank
 import GeoZX.PauliRow
@@ -217,7 +217,7 @@ theorem Dual.postselect {T : Tableau ι} (h : T.Dual) {p : ι} {P : PauliRow ι}
     by_cases a : i = p <;> by_cases b : j = p <;> simp [a, b, cl, cr, h.dd, h.ss, h.ds, sd]
   · rw [stab, stab]
     by_cases a : i = p <;> by_cases b : j = p
-    · simp only [a, b, if_true]
+    · simp only [a, b, ite_true]
       exact anti_self P'
     · simp [a, b, left, cl, hp, twice]
     · simp [a, b, right, cl, hp, twice]
@@ -227,7 +227,7 @@ theorem Dual.postselect {T : Tableau ι} (h : T.Dual) {p : ι} {P : PauliRow ι}
     · simp [a, b, right, hp]
     · simp [a, b, Ne.symm b, cr, h.ss]
     · have ne : i ≠ j := fun e => a (e.trans b)
-      simp only [a, b, if_true, if_false, right, cl, hp, mul_one]
+      simp only [a, b, ite_true, ite_false, right, cl, hp, mul_one]
       rcases bit_cases ((T.destabilizer i).anti P) with e | e <;> simp [e, two]
     · simp [a, b, cl, cr, h.ss, h.ds]
 
@@ -354,7 +354,7 @@ theorem expectations_determine {ψ φ : (ι → Bit) → ℂ}
           star (χ (c + (a + b))) * χ c * if a = c then (2 : ℂ) ^ Fintype.card ι else 0 := by
       rw [← character_sum, Finset.mul_sum]
       exact Finset.sum_congr rfl fun z _ => by rw [dotProduct_comm z]; ring
-    simp only [e, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+    simp only [e, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
     rw [← add_assoc, bits_add_self, zero_add]
     ring
   have two : (2 : ℂ) ^ Fintype.card ι ≠ 0 := pow_ne_zero _ two_ne_zero
