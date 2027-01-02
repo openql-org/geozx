@@ -294,8 +294,8 @@ random complexes and metrics. Both sides of Poisson summation are computed separ
 
 The optional [Lean workspace](https://github.com/openql-org/geozx/blob/main/lean/README.md) proves
 the statements above about harmonic vectors, the elimination test, closed walks, cardinalities,
-and thresholds. It does not verify the Rust code. These results
-have no Lean proofs.
+thresholds, and the product of 1 - z^f for the cycles of Frobenius. It does not verify the Rust
+code, and the other results have no Lean proofs.
 
 ```sh
 cargo run --example arithmetic_curve

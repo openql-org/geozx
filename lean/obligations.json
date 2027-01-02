@@ -820,6 +820,18 @@
     "GeoZX.ArithmeticCurve.threshold_denominator": {
       "rust": "src/arithmetic_curve/local.rs",
       "scope": "Integer comparison for a negative shift; i128 range not modeled"
+    },
+    "GeoZX.ArithmeticCurve.transfer_single": {
+      "rust": "src/arithmetic_curve/groupoid.rs",
+      "scope": "Transfer matrix of the weight one on a single group element is its permutation matrix"
+    },
+    "GeoZX.ArithmeticCurve.det_permutation": {
+      "rust": "src/arithmetic_curve.rs",
+      "scope": "det(1 - z P) of a permutation is the product of 1 - z^f over its cycles, any finite set and commutative ring"
+    },
+    "GeoZX.ArithmeticCurve.det_frobenius": {
+      "rust": "src/arithmetic_curve.rs",
+      "scope": "Translation by an element of order f in a finite group H gives (1 - z^f)^(|H|/f); the splitting of primes in number fields is not modeled"
     }
   }
 }

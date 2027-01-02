@@ -330,4 +330,7 @@ theorem adjoint_list_involution {G : Type} (dagger : G → G)
 #print axioms ArithmeticCurve.threshold_iff
 #print axioms ArithmeticCurve.threshold_numerator
 #print axioms ArithmeticCurve.threshold_denominator
+#print axioms ArithmeticCurve.transfer_single
+#print axioms ArithmeticCurve.det_permutation
+#print axioms ArithmeticCurve.det_frobenius
 end GeoZX

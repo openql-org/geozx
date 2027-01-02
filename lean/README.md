@@ -49,7 +49,7 @@ dependencies; it is not a formal proof that a theorem states the intended contra
 | PauliRotation | Rotations about Pauli axes | pauli-synthesis |
 | PauliWeb | Stabilizer equations and errors | pauli-web |
 | ZH | Sums of ZH rules and a rank bound | zh |
-| ArithmeticCurve | Harmonic vectors, semidefinite forms, groupoids, thresholds | arithmetic-curve |
+| ArithmeticCurve | Harmonic vectors, semidefinite forms, groupoids, Frobenius, thresholds | arithmetic-curve |
 
 [obligations.json](obligations.json) lists the main theorems with their Rust files and scopes;
 the other theorems are steps of their proofs. Each section below ends with the parts that are
@@ -342,11 +342,17 @@ GeoZX/ArithmeticCurve.lean proves statements of docs/specifications/arithmetic-c
   takes no negative value.
 - `trace_transfer_pow` and `cardinality_eq`: traces of transfer matrices count weighted closed
   walks, and the cardinality of an action groupoid is |X| / |G|.
+- `det_permutation`: det(1 - z P) of a permutation is the product of 1 - z^f over its cycles of
+  length f. `transfer_single` identifies these matrices with transfer matrices.
+- `det_frobenius`: translation by an element of order f in a finite group H gives
+  (1 - z^f)^(|H|/f). H is the Galois group at an unramified prime, and its quotient by inertia
+  otherwise.
 - `threshold_iff`, `threshold_numerator` and `threshold_denominator`: the comparison of an error
   with 2^(-n/m) is equivalent to a comparison of integers.
 
 Not proved: the quotient metric and the projection of a form, Betti numbers as differences of
-ranks, Gaussian elimination, checks of group tables, integer ranges, and bits in binary64.
+ranks, Gaussian elimination, the characteristic polynomial algorithm, checks of group tables, the
+splitting of primes in number fields, integer ranges, and bits in binary64.
 
 ## Functions without proofs of their own
 
@@ -363,8 +369,8 @@ checks in Rust.
 - Third-order T reduction and the local gate optimization.
 - Weighted routing and retained placements.
 - Braids, link invariants, Khovanov homology, Yang-Baxter operators, and knot groups.
-- Closed orbits, local systems, Euler products, prices, heights, residues, and circle spectra of
-  arithmetic curves, and every theorem of the preprint.
+- Enumeration of closed orbits, periods, local systems, Euler products, prices, heights, residues,
+  and circle spectra of arithmetic curves, and every theorem of the preprint.
 - Tensor networks, their placement, and the two-error bound of shared labels.
 - The axioms of complete ZX-calculi beyond the local rules above, and the theorems about
   completeness and minimality.
