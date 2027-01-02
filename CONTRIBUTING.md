@@ -36,6 +36,20 @@ remote operations require the owner's explicit instruction, as described in
 [AGENTS.md](https://github.com/openql-org/geozx/blob/main/AGENTS.md).
 Do not rewrite pushed history without such an instruction.
 
+Merge pull requests as follows:
+
+| From | Into | Method |
+| --- | --- | --- |
+| `feature/*` | `develop/*` | Squash merge |
+| `develop/*` | `main` | Merge commit |
+| `main` | `develop/*` | Merge commit |
+
+After a squash merge, start further work on a new branch from the updated development
+branch, since the old feature branch does not contain the squashed commit. A squash merge
+between `develop/*` and `main` would leave the same changes in separate commits, and later
+merges would conflict. Check the author of each squash or merge commit before confirming
+it, since the [author check](#authors) covers the complete history.
+
 Branch names do not authorize package version changes. Verify package compatibility
 and obtain release approval when preparing a release.
 
