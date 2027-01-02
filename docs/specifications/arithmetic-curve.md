@@ -1,0 +1,150 @@
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright 2027 OpenQL Project
+-->
+
+# Orbits, prices, and heights on arithmetic tensor curves
+
+`arithmetic_curve` covers the finite, computable data of
+[The arithmetic tensor curve](https://github.com/openai/math/blob/main/preprints/The-arithmetic-tensor-curve-December-30-2026/guide/guide.pdf):
+the closed orbits over primes with their field covers, the prices of matrices at the places of
+a number field, and valuations and heights of rational tensors. Below, "Paper I" is the first paper of that series.
+
+The series attaches to a number field F a stack with an action of the real line, the flow. A
+prime v with residue field of q elements gives a closed orbit of period log q, and an
+archimedean place gives a fixed point. The preprint states far-reaching results about zeros
+of L-functions and Galois representations. This module neither uses nor verifies them. What
+it computes rests on classical number theory and on the proof below.
+
+## Fields and orbits
+
+- `AbelianField` is the subfield of the n-th cyclotomic field that a subgroup H of the units
+  modulo n fixes. By the Kronecker-Weber theorem every abelian number field occurs. Its
+  **sheets** are its embeddings, the cosets of H. Two descriptions of one field with different
+  n are different values.
+- `orbits_over` returns one `ClosedOrbit` for each place v over a prime p. Write n = p^a m with
+  m prime to p. Inertia consists of the units that are 1 modulo m, and its orbits on the sheets
+  over v have e elements each. A lift of arithmetic Frobenius is p modulo m and 1 modulo p^a.
+  It permutes the f inertia orbits cyclically, and each step is the flow for the time log p.
+  The first return is therefore at f log p = log q (Paper I, Theorem 21.16).
+- `fixed_points` returns the sheets over each archimedean place: the orbits of -1.
+- `returns` lists every passage j log q with q^j up to a bound. `Return::weight` is
+  (log q) q^(-j/2), its factor in the explicit formula. For F = Q and a smooth function h with
+  compact support in x > 0,
+
+```text
+sum over returns of weight * h(time) + integral of exp(-x/2) h(x) / (1 - exp(-2x)) dx
+  = integral of 2 cosh(x/2) h(x) dx - sum over nontrivial zeros s of the integral of
+    exp((s - 1/2) x) h(x) dx.
+```
+
+  This is Weil's formula. The integral on the left belongs to the fixed point at infinity.
+- `fiber_product` of the covers for L and E over Q has as many components as the degree of the
+  intersection of L and E. Each is the cover for the compositum LE.
+
+Times and periods use natural logarithms, since the flow for the time x multiplies degrees
+by exp(x).
+
+## Prices of a matrix
+
+Let M be a nonzero matrix over Z[1/2, zeta], zeta = exp(i pi/4), with its rows at one site
+and its columns at another, at the distance d. These are the flattenings of the exact tensors
+of Clifford+T diagrams. `CutPrices` takes a tensor and the axes that are rows, and computes
+the elementary divisors c_1 | c_2 | ... | c_r over the Euclidean ring Z[zeta].
+
+Let K = Q(zeta). A finite place v over p has the absolute value with |p| = 1/p, and the weight
+n_v = e f / 4. All logarithms of prices and heights are to the base two, as in the
+[cut-rank functionals](spectrum.md); Paper I uses natural logarithms.
+
+| Quantity | Definition | Method |
+| --- | --- | --- |
+| Geometric price | d log r | `CutPrices::price` |
+| Log norm at v | log of the largest absolute value of an entry, log of abs(c_1) | `PlaceDivisors::log_norm` |
+| Local price at the scale s > 0 | d log(sum_i abs(c_i)^(s/d)) | `PlaceDivisors::price` |
+| Gap at v | geometric price + s times log norm - local price | `PlaceDivisors::gap` |
+| Height h(M) | sum over all places of n_v times log norm, with the Frobenius norm at infinity | `CutPrices::height` |
+
+For d = 1 these are the prices of Paper I, Section 3; other distances follow from its scaling
+rule. For d = 0 the gap is zero. The height is log(N) / 4 for the positive integer
+
+```text
+N = Norm(sum of the squared absolute values of the entries) / Norm(c_1),
+```
+
+with the norms from Q(sqrt 2) and K to Q. `height_index` returns N exactly. Neither N nor the
+gaps change when M is multiplied by a nonzero scalar or transposed, and heights and gaps add
+on tensor products.
+
+**Product formula.** All gaps are nonnegative, and at every distance
+
+```text
+sum over finite v of n_v gap_v <= s (h(M) - log(r) / 2).
+```
+
+Proof. The gap is -d times the logarithm of the mean of the numbers abs(c_i / c_1)^(s/d), which
+are at most one. So it is nonnegative. By the inequality of means it is at most s times
+log abs(c_1) minus the mean of log abs(c_i). The product of the c_i generates the ideal of the
+r by r minors. Let m be a nonzero minor. Then the sum over finite v of n_v log abs(c_1 ... c_r)
+is at least that of n_v log abs(m), which by the product formula for m is minus the sum over
+infinite v. Hadamard's inequality and the inequality of means bound abs(m) at an infinite place
+by (|M| / sqrt(r))^r. Dividing by r and adding the log norms at infinity gives the claim.
+
+The term log(r) / 2 makes the bound stronger than s h(M). In particular N >= r^2, with equality
+for the identity. A unitary matrix has absolute value one at infinity and can have denominators
+only at two. Its height is log(r) / 2 plus its log norm at two, the exponent of its denominator.
+
+## Rational numbers and tensors
+
+`algebra::rational::Rational` is a reduced fraction of `i128` integers, and `RationalField` is
+its `Ring`, so placed networks and braid representations accept rational coefficients.
+
+For a prime p and a nonzero rational number x = p^k a/b with a and b prime to p, `valuation`
+returns k, and the absolute value is p^(-k). The valuation of zero is infinite and is returned
+as None. `prime_valuations` lists all primes with k not zero, by trial division. By the product
+formula the real absolute value times all of these is one. `absolute_value_product` evaluates
+that product exactly for any part of the list.
+
+A nonzero rational tensor is a rational multiple of exactly one vector of coprime integers a_i
+whose first nonzero entry is positive, its primitive coordinates. At every prime the largest
+absolute value of an a_i is one. Therefore only the place at infinity contributes to the
+heights of `ProjectiveHeight`:
+
+| Height | Norm at infinity | Exact index | Value |
+| --- | --- | --- | --- |
+| `sup` | Largest absolute value | H = max abs(a_i), `sup_index` | log H |
+| `euclidean` | Frobenius norm | S = sum of a_i^2, `square_index` | log(S) / 2 |
+
+The second is the height h above, and Paper I uses it. Passing from Q to K does not change it,
+because the weights of the places over one place of Q add up to one; for a matrix over Z[1/2] the
+index N is S^2. Both heights are unchanged by nonzero rational factors and add on tensor
+products, where H and S multiply. A change of basis can change them: diag(100, 1) has H = 100
+and the identity has H = 1.
+
+## Limits of the claims
+
+- The stack, its group of motions, arithmetic bundles and sections, harmonic forms, and the
+  correspondences with automorphic and Galois representations are not represented. An
+  admissible price of tensors with three or more sites exists by a compactness argument that
+  gives no algorithm. Prices are therefore limited to matrices, where rank determines them.
+- Fields that are not abelian over Q, and coefficients other than the trivial one on returns,
+  are not implemented. Prices use the single field K.
+- Orbits, divisors, valuations, primitive coordinates, and the indices of heights are exact. Periods, prices, gaps, and heights are `f64`
+  estimates, not outward-rounded certificates.
+- `EvaluationLimits` bounds components and work. Work counts the entries searched for pivots,
+  trial divisors, and 2 p for each odd prime p that divides a divisor, so a large prime factor
+  is an EvaluationLimit. Intermediate numbers outside `i128` are an ArithmeticOverflow.
+
+## Validation
+
+Tests compare splitting with the number of roots of quadratic equations and with orders of
+residues, and returns with least common multiples and sums of characters. They check Weil's
+formula with the first ten known zeros of the zeta function. Divisors are recovered from
+seeded random products with known divisors, and gaps from closed formulas at primes of every
+residue modulo eight. The product formula is checked on all of these matrices.
+Rational valuations and heights are compared with worked examples, with sums over places for
+small fractions, and with `CutPrices` for dyadic matrices. These results
+have no Lean proofs.
+
+```sh
+cargo run --example arithmetic_curve
+```

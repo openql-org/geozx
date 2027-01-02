@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::Error;
 #[test]
 fn every_error_code_is_its_variant_name_without_payload() {
@@ -91,6 +91,8 @@ fn every_error_code_is_its_variant_name_without_payload() {
         (InvalidAnnealingSettings, "InvalidAnnealingSettings"),
         (InvalidTensorNetwork, "InvalidTensorNetwork"),
         (UnsupportedCoefficient, "UnsupportedCoefficient"),
+        (InvalidNumberField, "InvalidNumberField"),
+        (InvalidScale, "InvalidScale"),
         (InvalidBoundary, "InvalidBoundary"),
         (
             InvalidArity {

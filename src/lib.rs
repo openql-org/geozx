@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 #![doc = include_str!("../README.md")]
 pub mod algebra;
+pub mod arithmetic_curve;
 pub mod arithmetic_tensor;
 pub mod category;
 pub mod cli;

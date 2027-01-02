@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Errors of the library.
 use std::fmt;
@@ -159,6 +159,10 @@ pub enum Error {
     InvalidTensorNetwork,
     /// A coefficient is outside the domain of the operation.
     UnsupportedCoefficient,
+    /// A modulus is zero, or an automorphism of a cyclotomic field is not a unit modulo it.
+    InvalidNumberField,
+    /// A distance is negative, a scale is not positive, or one of them is not finite.
+    InvalidScale,
     /// The ordered inputs and outputs are not exactly the boundary nodes.
     InvalidBoundary,
     /// A node has the wrong number of edges, or an axiom has no connecting wire.
@@ -239,6 +243,8 @@ impl Error {
             Self::InvalidAnnealingSettings => "InvalidAnnealingSettings",
             Self::InvalidTensorNetwork => "InvalidTensorNetwork",
             Self::UnsupportedCoefficient => "UnsupportedCoefficient",
+            Self::InvalidNumberField => "InvalidNumberField",
+            Self::InvalidScale => "InvalidScale",
             Self::InvalidBoundary => "InvalidBoundary",
             Self::InvalidArity { .. } => "InvalidArity",
         }

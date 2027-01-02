@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -->
 
 # Shared labels and two-error bounds
@@ -67,9 +67,10 @@ Z is at least w(Y) + D log2(k), where D is half the perimeter of the hull of all
 - These are bounds on cut ranks. If Z is a sum of several products of wires, its cut ranks
   do not bound the cost of one summand: ranks add, and the largest rank can change from cut
   to cut. The spectral functionals that handle sums are not implemented.
-- Asymptotic restriction, tensor powers, spectral points, flats, field traces, number
-  fields, other primes than two for the divisible error, and comparisons over all places
-  are not implemented.
+- Asymptotic restriction, tensor powers, spectral points, flats, field traces, and other
+  primes than two for the divisible error are not implemented. For matrices, the
+  [arithmetic curve contract](arithmetic-curve.md) compares prices at all places of one
+  number field.
 - Ranks, b, and q are exact. Lengths, logarithms, x^2, and the bounds are f64 estimates, not
   outward-rounded certificates.
 - `EvaluationLimits` bounds dense components as in [placed networks](tensor-network.md).

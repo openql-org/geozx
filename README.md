@@ -171,6 +171,35 @@ rank of the main part is bounded below. The
 which parts of arithmetic tensor geometry are not implemented. Run
 `cargo run --example two_error_bound`.
 
+For arithmetic tensor curves, `arithmetic_curve` computes the closed orbits over the primes of
+an abelian number field, the elementary divisors, local prices, and projective height of an
+exact matrix, and the valuations and heights of rational tensors:
+
+```rust
+use geozx::{*, arithmetic_curve::*, tensor_network::Tensor};
+// Over 2 the field Q(i) has one orbit with e = 2, and over 5 it has two.
+let gauss = AbelianField::new(4, &[], 4)?;
+assert_eq!(gauss.orbits_over(2)?[0].ramification(), 2);
+assert_eq!(gauss.orbits_over(5)?.len(), 2);
+let h = Cyclotomic8::inv_sqrt_two();
+let hadamard = Tensor::new(vec![2, 2], vec![h, h, h, h.checked_neg()?])?;
+let prices = CutPrices::new(&hadamard, &[true, false], EvaluationLimits::default())?;
+// Half from the rank, and half from the denominator sqrt(2).
+assert_eq!(prices.height(), 1.);
+// The rational matrix diag(1, 2/3) has the primitive coordinates 3, 0, 0, 2.
+use geozx::algebra::rational::Rational;
+let (zero, one) = (Rational::ZERO, Rational::ONE);
+let matrix = Tensor::new(vec![2, 2], vec![one, zero, zero, Rational::new(2, 3)?])?;
+let height = ProjectiveHeight::new(&matrix, EvaluationLimits::default())?;
+assert_eq!((height.sup_index(), height.square_index()), (3, 13));
+# Ok::<(), geozx::Error>(())
+```
+
+The curve itself is not represented. The
+[arithmetic curve contract](https://github.com/openql-org/geozx/blob/main/docs/specifications/arithmetic-curve.md)
+states what is computed and proves the bound of all gaps by the height. Run
+`cargo run --example arithmetic_curve`.
+
 ## ZH diagrams
 
 An H-box with parameter a multiplies by a when all of its legs are one, so CCZ is a single

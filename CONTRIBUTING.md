@@ -86,11 +86,12 @@ longer and is not a required check; see [mutation checks](docs/coverage.md#mutat
 
 ## Files, links, and the package
 
-Every new file starts with these lines, as comments of its format:
+Every new file starts with these lines, as comments of its format, with the current year. When
+you change an existing file in a later year, add that year, as in `2026, 2027`:
 
 ```text
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2027 OpenQL Project
 ```
 
 The exceptions are the Markdown files in the top folder, `LICENSE`, `AUTHORS`, `.gitignore`,

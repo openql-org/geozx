@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+# SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 """Check selected numerical/resource regressions in an isolated source copy.
 
 These targeted mutants are a smoke test, not a comprehensive mutation score.
@@ -339,6 +339,30 @@ MUTANTS = [
     ("label_on_one_side_adds_rank", "src/arithmetic_tensor.rs",
      "axes.contains(&true) && axes.contains(&false)", "axes.contains(&true)",
      ["--test", "arithmetic_tensor", "cut_ranks_match"]),
+    ("frobenius_ignores_wild_part", "src/arithmetic_curve.rs",
+     "x % tame == prime % tame && x % power == 1 % power", "x % tame == 1 % tame",
+     ["--test", "arithmetic_curve", "frobenius_moves"]),
+    ("return_weight_without_half", "src/arithmetic_curve.rs",
+     "(-self.time() / 2.).exp()", "(-self.time()).exp()",
+     ["--test", "arithmetic_curve", "explicit_formula"]),
+    ("divisors_skip_divisibility", "src/arithmetic_curve/prices.rs",
+     "failing = Some(r);", "failing = Some(r).filter(|_| false);",
+     ["--test", "arithmetic_curve", "elementary_divisors_divide"]),
+    ("prime_complement_of_wrong_sign", "src/arithmetic_curve/prices.rs",
+     "if residue == 7 { 1 } else { -1 }", "if residue == 7 { -1 } else { 1 }",
+     ["--test", "arithmetic_curve", "elements_of_prime_norm"]),
+    ("height_keeps_common_factor", "src/arithmetic_curve/prices.rs",
+     "real_norm(total)? / norms[0]", "real_norm(total)?",
+     ["--test", "arithmetic_curve", "random_products_keep"]),
+    ("valuation_ignores_denominator", "src/arithmetic_curve/rational.rs",
+     "exponent(x.numerator(), p) - exponent(x.denominator(), p)", "exponent(x.numerator(), p)",
+     ["--test", "rational_heights", "valuations_satisfy"]),
+    ("height_keeps_common_content", "src/arithmetic_curve/rational.rs",
+     "(x.numerator() / content)", "(x.numerator() / content.signum())",
+     ["--test", "rational_heights", "heights_are_projective"]),
+    ("rational_sum_keeps_numerators", "src/algebra/rational.rs",
+     "self.numerator.checked_mul(left)", "self.numerator.checked_mul(right)",
+     ["--test", "rational_heights", "rational_numbers"]),
     ("axiom_c_keeps_middle_sign", "src/zx/rewrite/axiom.rs",
      "x(gamma.negated()),", "x(gamma),",
      ["--test", "axioms", "all_axioms_are_exact"]),

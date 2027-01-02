@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -->
 
 # Categories, braids, links, and base change
@@ -143,7 +143,8 @@ computed directly.
 
 `Ring` supplies exact operations. `specialize` applies the homomorphism from
 Z[A, A^-1] fixed by a unit of the target ring, after checking its inverse.
-`CyclotomicRing` is the ZX coefficient ring and `PrimeField` is F_p for p < 2^32.
+`CyclotomicRing` is the ZX coefficient ring, `RationalField` is Q, and `PrimeField` is F_p for
+p < 2^32.
 `PrimeField::reduce` maps Z[1/2, zeta8] to F_p for a chosen root r with r^4 = -1,
 which exists exactly when p = 1 mod 8. Different roots correspond to different prime
 ideals above p. Reduction in stages agrees with direct specialization.

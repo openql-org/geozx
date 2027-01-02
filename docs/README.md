@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -->
 
 # Documentation
@@ -67,6 +67,7 @@ claim. The contracts for ZX diagrams and circuits build on the reference semanti
 | [Cut-rank functionals](specifications/spectrum.md) | Families of states and directional integration |
 | [Tensor networks](specifications/tensor-network.md) | Placed tensors over exact rings |
 | [Shared labels](specifications/arithmetic-tensor.md) | Weighted lengths and two-error bounds |
+| [Arithmetic curve](specifications/arithmetic-curve.md) | Closed orbits over primes, local prices, heights |
 | [Topology](specifications/topology.md) | Categories, braids, links, invariants, base change |
 
 ## Conventions

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+# SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 # Verifies authors and, on the latest stable toolchain, the Rust core, WASM, coverage, the
 # package, the examples, and the commands of the command line.
@@ -100,6 +100,7 @@ jobs:
           cargo run --locked --example braid_to_jones
           cargo run --locked --example yang_baxter_census
           cargo run --locked --example two_error_bound
+          cargo run --locked --example arithmetic_curve
           cargo run --locked --example zx_axioms
           cargo run --locked --example tensor_network
           cargo run --locked --example zh_diagrams
