@@ -12,5 +12,6 @@ pub mod phase;
 pub mod presentation;
 pub(crate) mod random;
 pub mod rational;
+pub mod rational_matrix;
 pub mod ring;
 pub mod scalar;

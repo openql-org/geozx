@@ -93,6 +93,9 @@ fn every_error_code_is_its_variant_name_without_payload() {
         (UnsupportedCoefficient, "UnsupportedCoefficient"),
         (InvalidNumberField, "InvalidNumberField"),
         (InvalidLocalSystem, "InvalidLocalSystem"),
+        (InvalidGroupAction, "InvalidGroupAction"),
+        (InvalidMetric, "InvalidMetric"),
+        (InvalidCochainComplex, "InvalidCochainComplex"),
         (InvalidScale, "InvalidScale"),
         (InvalidBoundary, "InvalidBoundary"),
         (

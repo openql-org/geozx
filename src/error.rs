@@ -163,7 +163,15 @@ pub enum Error {
     InvalidNumberField,
     /// Maps of a local system are not inverse, or its orbits or ranks do not fit together.
     InvalidLocalSystem,
-    /// A distance or a time is negative, a scale is not positive, or one of them is not finite.
+    /// A multiplication table is not that of a group, an action violates its laws, or an
+    /// element or a point does not exist.
+    InvalidGroupAction,
+    /// A matrix is not symmetric and positive semidefinite, or a metric has a null space.
+    InvalidMetric,
+    /// Differentials do not fit together, or two in succession do not give zero.
+    InvalidCochainComplex,
+    /// A distance or a time is negative, a scale is not positive, one of them is not
+    /// finite, or a number of copies or digits is zero.
     InvalidScale,
     /// The ordered inputs and outputs are not exactly the boundary nodes.
     InvalidBoundary,
@@ -247,6 +255,9 @@ impl Error {
             Self::UnsupportedCoefficient => "UnsupportedCoefficient",
             Self::InvalidNumberField => "InvalidNumberField",
             Self::InvalidLocalSystem => "InvalidLocalSystem",
+            Self::InvalidGroupAction => "InvalidGroupAction",
+            Self::InvalidMetric => "InvalidMetric",
+            Self::InvalidCochainComplex => "InvalidCochainComplex",
             Self::InvalidScale => "InvalidScale",
             Self::InvalidBoundary => "InvalidBoundary",
             Self::InvalidArity { .. } => "InvalidArity",

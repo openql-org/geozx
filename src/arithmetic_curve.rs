@@ -13,10 +13,16 @@
 //! of the flow are natural logarithms.
 use crate::{Error, EvaluationLimits, Result, algebra::ring::PrimeField};
 
+mod groupoid;
+mod hodge;
+mod local;
 mod local_system;
 mod monodromy;
 mod prices;
 mod rational;
+pub use groupoid::{ActionArrow, FiniteAction, FiniteGroup};
+pub use hodge::{CircleSpectrum, CochainComplex, GramForm};
+pub use local::{LocalNorm, RelativeError, prime_absolute_value, relative_error, residue};
 pub use local_system::{LocalFactor, LocalSystem, PartialSum};
 pub use monodromy::{ComplexEmbedding, Monodromy, diagram_traces};
 pub use prices::{CutPrices, PlaceDivisors};

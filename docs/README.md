@@ -67,7 +67,7 @@ claim. The contracts for ZX diagrams and circuits build on the reference semanti
 | [Cut-rank functionals](specifications/spectrum.md) | Families of states and directional integration |
 | [Tensor networks](specifications/tensor-network.md) | Placed tensors over exact rings |
 | [Shared labels](specifications/arithmetic-tensor.md) | Weighted lengths and two-error bounds |
-| [Arithmetic curve](specifications/arithmetic-curve.md) | Closed orbits over primes, local systems, local prices, heights |
+| [Arithmetic curve](specifications/arithmetic-curve.md) | Closed orbits over primes, local systems, prices, heights, finite models |
 | [Topology](specifications/topology.md) | Categories, braids, links, invariants, base change |
 
 ## Conventions

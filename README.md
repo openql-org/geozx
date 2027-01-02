@@ -217,7 +217,9 @@ assert!((system.euler_product(Complex64::ONE)?.re - 16. / 3.).abs() < 1e-12);
 The curve itself is not represented. The
 [arithmetic curve contract](https://github.com/openql-org/geozx/blob/main/docs/specifications/arithmetic-curve.md)
 states what is computed and proves the bound of all gaps by the height. Run
-`cargo run --example arithmetic_curve` and `cargo run --example euler_factors`.
+`cargo run --example arithmetic_curve` and `cargo run --example euler_factors`. The same module
+has exact local errors of rational tensors, action groupoids, cochain complexes with harmonic
+vectors, and spectra on circles; see `cargo run --example finite_models`.
 
 ## ZH diagrams
 

@@ -18,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Characteristic polynomials and traces**: `LinearMap::characteristic_polynomial` and
   `trace_powers` over any coefficient ring, `Graph::trace`, and traces of the powers of a diagram
   from closed diagrams.
+- **Finite models for arithmetic curves**: exact relative errors at the places of Q and residues
+  modulo prime powers, action groupoids of finite groups, semidefinite forms with their
+  quotients, cochain complexes with harmonic vectors, and spectra of unitary monodromies on
+  circles. `RationalMatrix` gives exact ranks, kernels, and inverses.
 
 ## [0.0.1] - 2026-12-31
 

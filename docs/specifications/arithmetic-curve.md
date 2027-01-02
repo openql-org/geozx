@@ -8,8 +8,9 @@ SPDX-FileCopyrightText: Copyright 2027 OpenQL Project
 `arithmetic_curve` covers the finite, computable data of
 [The arithmetic tensor curve](https://github.com/openai/math/blob/main/preprints/The-arithmetic-tensor-curve-December-30-2026/guide/guide.pdf):
 the closed orbits over primes with their field covers, local systems with finite Euler
-products, the prices of matrices at the places of a number field, and valuations and heights
-of rational tensors. Below, "Paper I" is the first paper of that series.
+products, the prices of matrices at the places of a number field, and valuations, heights, and
+local errors of rational tensors. It also has finite models of quotients, cohomology, and
+spectra. Below, "Paper I" is the first paper of that series.
 
 The series attaches to a number field F a stack with an action of the real line, the flow. A
 prime v with residue field of q elements gives a closed orbit of period log q, and an
@@ -180,6 +181,77 @@ index N is S^2. Both heights are unchanged by nonzero rational factors and add o
 products, where H and S multiply. A change of basis can change them: diag(100, 1) has H = 100
 and the identity has H = 1.
 
+**Local errors.** For a nonzero tensor T, an approximation U of the same shape, and a
+`LocalNorm`, `relative_error` gives e = norm(T - U) / norm(T) exactly, or e^2 for the Frobenius
+norm. The basis and the scale of U are fixed. `bits` is -log e, which is None for an exact match
+and negative for e > 1, and `bits_per_copy` divides it by a number of tensor factors. `is_within`
+decides e <= 2^(-b) for a rational b without rounding.
+
+Theorem 2.2 of Paper I bounds a weighted sum of such rates by the height of T. Its hypothesis
+asks for approximations of T^k with a fixed saving in an admissible price for arbitrarily large
+k. A finite list of errors does not establish it, and no function here claims to check it. For
+example, T = diag(1, 2/3) and U = diag(1, 0) have e = 1/2 at the prime two, but so do T^k and U^k
+for every k, and the rate 1/k tends to zero.
+
+`residue` maps a rational number whose denominator is prime to p to Z/p^N. It is a ring
+homomorphism, and the p-adic absolute value of x - r is at most p^(-N) for the residue r.
+
+## Action groupoids
+
+`FiniteGroup` and `FiniteAction` check a multiplication table and an action of a group G on a
+finite set X: closure, the neutral element, inverses, associativity, 1 x = x, and
+(g h) x = g (h x). The objects of the groupoid X // G are the points, and each pair of g and x is
+an arrow from x to g x, with (h, g x) after (g, x) equal to (h g, x). Arrows are not identified
+when they have equal ends.
+
+- `orbits` are the isomorphism classes, `stabilizer` gives the automorphisms of a point, and
+  `cardinality` is the sum of 1 / |Stab(x)| over the orbits, which equals |X| / |G|.
+- `product` lets G x H act on X x Y by independent elements, and `diagonal` lets one group act on
+  both factors. They have different orbits in general.
+- `transfer` gives the matrix of a weight on G, with the sum of the weights of all arrows x -> y
+  at row y and column x. The trace of its m-th power is the weighted number of closed walks.
+- `AbelianField::galois_action` is the regular action of the Galois group on the sheets. The
+  transfer matrix of Frobenius at an unramified p is the permutation described above.
+
+The curve of the preprint is a quotient of a presheaf on compact spaces by a compact group. A
+finite groupoid is a model of the algebra of such quotients, not a finite quotient of the curve.
+
+## Forms and cochain complexes
+
+`GramForm` certifies by exact symmetric elimination that a rational symmetric matrix G is positive
+semidefinite. A negative pivot, or a zero pivot with a nonzero entry beside it, disproves it. The
+vectors e_k with positive pivots give a basis of the quotient by the null space. `projection` is
+the matrix P with G = P^T M P for the positive definite metric M of the quotient.
+
+`CochainComplex` holds rational matrices d_j with d_(j+1) d_j = 0 and positive definite metrics
+G_j. The adjoint of d_j is G_j^(-1) d_j^T G_(j+1), and the Laplacian is d d* + d* d. For a
+finite complex over Q its kernel meets every cohomology class in exactly one vector: if x is in
+the kernel, pairing it with its image gives |d x|^2 + |d* x|^2 = 0, and the orthogonal complement
+of im d_(j-1) in ker d_j represents ker d_j / im d_(j-1).
+
+Heights of tensors are not quadratic forms in the tensor, and `GramForm` does not take them as
+input. The pairings on elliptic curves and the harmonic forms of Paper II are not constructed.
+
+## Spectra on circles
+
+Let f be a section over a circle of length L with f(x + L) = A f(x) for a unitary map A. The
+operator D = -i d/dx has the eigenvalues (a + 2 pi k) / L for every integer k and every
+eigenvalue exp(i a) of A. `Monodromy::eigenphases` finds the eigenvalues of A exactly if they are
+eighth roots of unity, by division of the characteristic polynomial. `CircleSpectrum` lists the
+frequencies for -pi < a <= pi and abs(k) <= M, and evaluates the trace of exp(i t D) and the
+product of s - 1/2 - i x over the frequencies x.
+
+Poisson summation relates the spectrum to returns. For an even Schwartz function h with Fourier
+transform H(x), the integral of h(t) exp(-i t x) dt,
+
+```text
+sum of H(x) over the frequencies x = L * sum over all integers j of h(j L) tr(A^j).
+```
+
+The frequencies are those of one circle with its boundary condition. They are evenly spaced for
+each eigenvalue and are not zeros of a zeta function. The product over frequencies is a finite
+characteristic polynomial, not the regularized determinant of Paper IV.
+
 ## Limits of the claims
 
 - The stack, its group of motions, arithmetic bundles and sections, harmonic forms, and the
@@ -191,9 +263,9 @@ and the identity has H = 1.
   factor uses A on the whole module; invariants under inertia, nilpotent parts of Weil-Deligne
   representations, and the SU(2) blocks of the preprint are not implemented.
 - Fields that are not abelian over Q are not implemented. Prices use the single field K.
-- Orbits, polynomials, traces, divisors, valuations, primitive coordinates, and the indices of
-  heights are exact. Periods, values of L, prices, gaps, and heights are `f64` estimates, not
-  outward-rounded certificates.
+- Orbits, polynomials, traces, divisors, valuations, primitive coordinates, indices of heights,
+  relative errors, residues, groupoids, forms, and complexes are exact. Periods, values of L,
+  prices, gaps, heights, bits, and spectra are `f64` estimates, not outward-rounded certificates.
 - `EvaluationLimits` bounds components and work. Work counts the entries searched for pivots,
   trial divisors, and 2 p for each odd prime p that divides a divisor, so a large prime factor
   is an EvaluationLimit. Intermediate numbers outside `i128` are an ArithmeticOverflow.
@@ -212,10 +284,17 @@ Characteristic polynomials are compared with determinants by the Leibniz formula
 Z[1/2, zeta], F_2, and F_7, and traces with matrix powers. For programs of the swap and the Bell
 operator, traces agree between closed diagrams, repeated braid words, and polynomials, also after
 exact simplification. Euler products are compared with closed values, with Catalan's constant
-for the character modulo four, and with the places of five abelian fields. These results
+for the character modulo four, and with the places of five abelian fields.
+
+Residues are checked against their congruences. Groupoid laws are checked on all pairs of
+arrows, orbit counts by Burnside's formula, and transfer traces by enumeration of walks and by
+contraction of a ring of tensors. Semidefiniteness is compared with principal minors for all
+symmetric matrices of size three in a range, and harmonic spaces with Betti numbers for seeded
+random complexes and metrics. Both sides of Poisson summation are computed separately. These results
 have no Lean proofs.
 
 ```sh
 cargo run --example arithmetic_curve
 cargo run --example euler_factors
+cargo run --example finite_models
 ```
