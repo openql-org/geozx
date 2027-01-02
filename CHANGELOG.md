@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Z[1/2, exp(i pi/4)]`. Exact rational numbers as a coefficient ring, with valuations, the
   product formula, and projective heights of rational tensors. Local systems on closed orbits
   with monodromies from matrices, braids, and unitary diagrams, and their finite Euler products.
+  Representations of Galois groups of abelian fields, with their factors at ramified primes and
+  bounds for truncated Artin L-functions.
   The [contract](docs/specifications/arithmetic-curve.md) states which
   parts of the theory are not represented.
 - **Characteristic polynomials and traces**: `LinearMap::characteristic_polynomial` and

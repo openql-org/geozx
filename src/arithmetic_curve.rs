@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: Copyright 2027 OpenQL Project
 
 //! Finite data of arithmetic tensor curves: closed orbits over primes, field covers, local
-//! systems with their finite Euler products, and the local prices and heights of matrices.
+//! systems and Galois representations with their finite Euler products, and the local prices and
+//! heights of matrices.
 //!
 //! The curve itself is a stack whose construction is not effective, and it is not
 //! represented. Orbits are computed for abelian number fields, prices for matrices over
@@ -13,6 +14,7 @@
 //! of the flow are natural logarithms.
 use crate::{Error, EvaluationLimits, Result, algebra::ring::PrimeField};
 
+mod galois;
 mod groupoid;
 mod hodge;
 mod local;
@@ -20,6 +22,8 @@ mod local_system;
 mod monodromy;
 mod prices;
 mod rational;
+mod unity;
+pub use galois::GaloisRepresentation;
 pub use groupoid::{ActionArrow, FiniteAction, FiniteGroup};
 pub use hodge::{CircleSpectrum, CochainComplex, GramForm};
 pub use local::{LocalNorm, RelativeError, prime_absolute_value, relative_error, residue};
@@ -105,6 +109,21 @@ fn gcd(mut a: u32, mut b: u32) -> u32 {
 fn product(a: u32, b: u32, modulus: u32) -> u32 {
     (u64::from(a) * u64::from(b) % u64::from(modulus)) as u32
 }
+/// The prime numbers up to `bound`.
+fn primes(bound: u32) -> Vec<u32> {
+    let mut composite = vec![false; bound as usize + 1];
+    let mut primes = vec![];
+    for prime in 2..=bound {
+        if composite[prime as usize] {
+            continue;
+        }
+        for multiple in (u64::from(prime).pow(2)..=u64::from(bound)).step_by(prime as usize) {
+            composite[multiple as usize] = true;
+        }
+        primes.push(prime);
+    }
+    primes
+}
 impl AbelianField {
     /// The subfield of the `modulus`-th cyclotomic field fixed by exp(2 pi i / n) ->
     /// exp(2 pi i g / n) for all g in `fixing`, which must be units. A modulus above
@@ -187,9 +206,8 @@ impl AbelianField {
         }
         orbits
     }
-    /// The closed orbits over a rational prime, one for each place, ordered by their least
-    /// sheets. A number that is not prime is an `InvalidModulus`.
-    pub fn orbits_over(&self, prime: u32) -> Result<Vec<ClosedOrbit>> {
+    /// The units of inertia at a prime, and a unit that lifts arithmetic Frobenius.
+    fn decomposition(&self, prime: u32) -> Result<(Vec<u32>, u32)> {
         PrimeField::new(prime)?;
         let (mut tame, mut power) = (self.modulus, 1);
         while tame.is_multiple_of(prime) {
@@ -197,10 +215,29 @@ impl AbelianField {
             power *= prime;
         }
         let units = || self.sheets.iter().flatten().copied();
-        let inertia: Vec<_> = units().filter(|x| x % tame == 1 % tame).collect();
+        let inertia = units().filter(|x| x % tame == 1 % tame).collect();
         let frobenius = units()
             .find(|x| x % tame == prime % tame && x % power == 1 % power)
             .expect("the Chinese remainder theorem gives a lift of Frobenius");
+        Ok((inertia, frobenius))
+    }
+    /// The elements of the inertia group at a prime, numbered like the sheets. A number that is
+    /// not prime is an `InvalidModulus`.
+    pub fn inertia(&self, prime: u32) -> Result<Vec<usize>> {
+        let (inertia, _) = self.decomposition(prime)?;
+        Ok(self.orbits(&inertia).remove(0))
+    }
+    /// The element of a lift of arithmetic Frobenius at a prime, numbered like the sheets. At a
+    /// ramified prime it is one of several lifts, which differ by inertia. A number that is not
+    /// prime is an `InvalidModulus`.
+    pub fn frobenius(&self, prime: u32) -> Result<usize> {
+        let (_, frobenius) = self.decomposition(prime)?;
+        Ok(self.act(frobenius, 0))
+    }
+    /// The closed orbits over a rational prime, one for each place, ordered by their least
+    /// sheets. A number that is not prime is an `InvalidModulus`.
+    pub fn orbits_over(&self, prime: u32) -> Result<Vec<ClosedOrbit>> {
+        let (inertia, frobenius) = self.decomposition(prime)?;
         let mut waiting = self.orbits(&inertia);
         let mut places = vec![];
         while !waiting.is_empty() {
@@ -235,16 +272,9 @@ impl AbelianField {
             Ok(())
         };
         charge(bound)?;
-        let mut composite = vec![false; bound as usize + 1];
         let mut returns = vec![];
-        for prime in 2..=bound {
-            if composite[prime as usize] {
-                continue;
-            }
+        for prime in primes(bound) {
             charge(self.modulus)?;
-            for multiple in (u64::from(prime).pow(2)..=u64::from(bound)).step_by(prime as usize) {
-                composite[multiple as usize] = true;
-            }
             for (place, orbit) in self.orbits_over(prime)?.iter().enumerate() {
                 let residue_degree = orbit.residue_degree();
                 for rounds in 1.. {

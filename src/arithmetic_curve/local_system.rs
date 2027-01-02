@@ -3,10 +3,15 @@
 
 //! Local systems on finitely many closed orbits and their finite Euler products.
 use super::{ClosedOrbit, ComplexEmbedding, Monodromy};
-use crate::{Error, Result, algebra::ring::Ring, numeric::Complex64, representation::power_sums};
+use crate::{
+    Error, Result,
+    algebra::ring::Ring,
+    numeric::Complex64,
+    representation::{LinearMap, power_sums},
+};
 use std::fmt;
 
-/// A closed orbit, the monodromy of a local system on it, and det(1 - z A).
+/// A closed orbit, the monodromy A of a local system on it, and det(1 - z A).
 #[derive(Clone)]
 pub struct LocalFactor<R: Ring> {
     orbit: ClosedOrbit,
@@ -22,9 +27,27 @@ impl<R: Ring> LocalFactor<R> {
     pub fn monodromy(&self) -> &Monodromy<R> {
         &self.monodromy
     }
-    /// The coefficients of det(1 - z A) from z^0 on.
+    /// The coefficients of det(1 - z A) from z^0 on, one more than the rank. In a system of a
+    /// `GaloisRepresentation`, A is restricted to the vectors that inertia fixes, and the last
+    /// coefficients are zero if there are fewer of them.
     pub fn polynomial(&self) -> &[R::Element] {
         &self.polynomial
+    }
+}
+impl<R: Ring + Clone + PartialEq> LocalFactor<R> {
+    /// The factor with the polynomial of `map`, which is the monodromy or its restriction to a
+    /// summand, extended by zero.
+    pub(super) fn new(
+        orbit: ClosedOrbit,
+        monodromy: Monodromy<R>,
+        map: &LinearMap<R>,
+    ) -> Result<Self> {
+        let polynomial = map.characteristic_polynomial(monodromy.context())?;
+        Ok(Self {
+            orbit,
+            monodromy,
+            polynomial,
+        })
     }
 }
 /// A local system of constant rank on a finite union of closed orbits.
@@ -42,13 +65,13 @@ where
         f.debug_map().entries(entries).finish()
     }
 }
-/// A sum over finitely many returns.
+/// A sum over finitely many returns, or a product over finitely many primes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PartialSum {
-    /// The sum of the terms that were evaluated.
+    /// The sum or product of the terms that were evaluated.
     pub value: Complex64,
-    /// A bound of the remaining terms without rounding errors, or None if the hypotheses of
-    /// the bound do not hold.
+    /// A bound of the distance to the value with all terms, without rounding errors, or None if
+    /// the hypotheses of the bound do not hold.
     pub tail: Option<f64>,
 }
 
@@ -66,23 +89,22 @@ impl<R: Ring + Clone + PartialEq> LocalSystem<R> {
                         .iter()
                         .any(|s| sheets(&orbit).contains(s))
             });
-            let polynomial = monodromy
-                .forward()
-                .characteristic_polynomial(monodromy.context())?;
+            let map = monodromy.forward().clone();
+            let factor = LocalFactor::new(orbit, monodromy, &map)?;
             let differs = factors.first().is_some_and(|known| {
-                known.monodromy.context().ring() != monodromy.context().ring()
-                    || known.polynomial.len() != polynomial.len()
+                known.monodromy.context().ring() != factor.monodromy.context().ring()
+                    || known.polynomial.len() != factor.polynomial.len()
             });
             if clash || differs {
                 return Err(Error::InvalidLocalSystem);
             }
-            factors.push(LocalFactor {
-                orbit,
-                monodromy,
-                polynomial,
-            });
+            factors.push(factor);
         }
         Ok(Self { factors })
+    }
+    /// The factors must belong to different places and have one ring and one rank.
+    pub(super) fn from_factors(factors: Vec<LocalFactor<R>>) -> Self {
+        Self { factors }
     }
     /// The orbits with their monodromies, in the given order.
     pub fn factors(&self) -> &[LocalFactor<R>] {
@@ -171,7 +193,7 @@ impl<R: ComplexEmbedding + Clone + PartialEq> LocalSystem<R> {
                 power = power.checked_mul(z)?;
                 value = value.checked_add(scale(power.checked_mul(*trace)?, period)?)?;
             }
-            // Eigenvalues have absolute value one, so traces are at most the rank.
+            // Eigenvalues have absolute value one or zero, so traces are at most the rank.
             let ratio = (-s.re * period).exp();
             let bounded = ratio < 1. && factor.monodromy.is_unitary()?;
             let rank = (factor.polynomial.len() - 1) as f64;

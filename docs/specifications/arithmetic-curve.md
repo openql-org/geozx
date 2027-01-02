@@ -59,8 +59,8 @@ monodromy, the invertible map A of transport once around the circle.
   diagram with a unitary map, including its scalar.
 - `LocalSystem` assigns monodromies over one ring and of one rank to different closed orbits.
 
-The assignment of a map to an orbit is free input. It need not come from a representation of
-a Galois or Weil group, and a braid does not determine a prime.
+In `LocalSystem::new` the assignment of a map to an orbit is free input. It need not come from a
+representation of a Galois or Weil group, and a braid does not determine a prime.
 
 Let P(z) = det(1 - z A) for A of rank n, and t_j = tr(A^j). Both are exact:
 
@@ -105,6 +105,39 @@ If p is unramified in an abelian field F, take for A the permutation of the shee
 Frobenius at p. Each place v over p is a cycle of length f, so P(z) is the product of 1 - z^f,
 and P(p^(-s)) is the product of 1 - q_v^(-s). The factors over Q are thus those of the Dedekind
 zeta function of F.
+
+**Representations of Galois groups.** `GaloisRepresentation` holds one matrix rho(g) for each
+element g of the Galois group of an abelian field F over Q, and checks rho(1) = 1 and
+rho(g h) = rho(g) rho(h) for all pairs. `character` gives rank one and `regular` the
+permutations of the sheets. Let I be the inertia group at p and Phi a lift of arithmetic
+Frobenius. The factor of the Artin L-function is
+
+```text
+P(z) = det(1 - z Phi | V^I) = det(1 - z e rho(Phi) | V),   e = (1 / |I|) sum of rho(i) over I.
+```
+
+The mean e is the projection onto the vectors V^I fixed by I. It commutes with rho(Phi), because
+I is normal, so e rho(Phi) is rho(Phi) on V^I and zero on the kernel of e. Another lift of
+Frobenius changes nothing, since e rho(i) = e. The polynomial keeps the length r + 1 of the rank
+r, with zeros at the end at a ramified prime where vectors are lost. The entries of e must lie
+in the ring, which can fail over Z[1/2, zeta] if |I| has an odd factor, but not over Q.
+
+For a character this is the factor of the primitive Dirichlet character, whatever modulus
+describes F. For `regular` it is the product of 1 - z^f over the places of F, also at ramified
+primes.
+
+`l_value` multiplies the factors at all primes up to N. The image of rho is finite, so the
+eigenvalues of e rho(Phi) are zero or roots of unity. For x = Re s > 1 the logarithms of the
+missing factors are therefore, in absolute value, at most
+
+```text
+sum over p > N and j >= 1 of r p^(-j x) / j <= r * sum over m > N of m^(-x)
+                                             <= B = r N^(1 - x) / (x - 1),
+```
+
+because the powers p^j are different integers above N. The distance from the finite product L_N
+to L(s) is at most |L_N| (e^B - 1). The bound does not include rounding errors. For x <= 1 there
+is no bound.
 
 ## Prices of a matrix
 
@@ -236,10 +269,13 @@ input. The pairings on elliptic curves and the harmonic forms of Paper II are no
 
 Let f be a section over a circle of length L with f(x + L) = A f(x) for a unitary map A. The
 operator D = -i d/dx has the eigenvalues (a + 2 pi k) / L for every integer k and every
-eigenvalue exp(i a) of A. `Monodromy::eigenphases` finds the eigenvalues of A exactly if they are
-eighth roots of unity, by division of the characteristic polynomial. `CircleSpectrum` lists the
-frequencies for -pi < a <= pi and abs(k) <= M, and evaluates the trace of exp(i t D) and the
-product of s - 1/2 - i x over the frequencies x.
+eigenvalue exp(i a) of A. `Monodromy::eigenphases` finds the eigenvalues of A exactly if they
+are roots of unity of any order. An eigenvalue has degree at most n over Q(zeta) for the rank n.
+If it is a root of unity, it is therefore a power of exp(2 pi i / m) for a multiple m of eight
+with at most 4 n units modulo m, and m <= 32 n^2. Each candidate is tested in integers, and
+multiplicities come from derivatives. `CircleSpectrum` lists the frequencies for -pi < a <= pi
+and abs(k) <= M, and evaluates the trace of exp(i t D) and the product of s - 1/2 - i x over the
+frequencies x.
 
 Poisson summation relates the spectrum to returns. For an even Schwartz function h with Fourier
 transform H(x), the integral of h(t) exp(-i t x) dt,
@@ -259,9 +295,10 @@ characteristic polynomial, not the regularized determinant of Paper IV.
   admissible price of tensors with three or more sites exists by a compactness argument that
   gives no algorithm. Prices are therefore limited to matrices, where rank determines them.
 - L(s) is a finite product. It has no archimedean factors, no functional equation, and no zeros,
-  and nothing follows from it about zeros of completed L-functions. At a ramified prime the
-  factor uses A on the whole module; invariants under inertia, nilpotent parts of Weil-Deligne
-  representations, and the SU(2) blocks of the preprint are not implemented.
+  and nothing follows from it about zeros of completed L-functions. Invariants under inertia are
+  taken for a `GaloisRepresentation`, and not for the free input of `LocalSystem::new`. Infinite
+  images, nilpotent parts of Weil-Deligne representations, and the SU(2) blocks of the preprint
+  are not implemented.
 - Fields that are not abelian over Q are not implemented. Prices use the single field K.
 - Orbits, polynomials, traces, divisors, valuations, primitive coordinates, indices of heights,
   relative errors, residues, groupoids, forms, and complexes are exact. Periods, values of L,
@@ -286,6 +323,11 @@ operator, traces agree between closed diagrams, repeated braid words, and polyno
 exact simplification. Euler products are compared with closed values, with Catalan's constant
 for the character modulo four, and with the places of five abelian fields.
 
+Factors of all characters of five cyclotomic fields are compared with primitive Dirichlet
+characters, and their products and the regular representations with the places of the fields, also
+at ramified primes. Finite products are compared with closed values at s = 2 and their tails.
+Eigenphases are checked for permutations with known cycles.
+
 Residues are checked against their congruences. Groupoid laws are checked on all pairs of
 arrows, orbit counts by Burnside's formula, and transfer traces by enumeration of walks and by
 contraction of a ring of tensors. Semidefiniteness is compared with principal minors for all
@@ -301,4 +343,5 @@ code, and the other results have no Lean proofs.
 cargo run --example arithmetic_curve
 cargo run --example euler_factors
 cargo run --example finite_models
+cargo run --example galois_characters
 ```

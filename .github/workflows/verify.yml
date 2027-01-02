@@ -103,6 +103,7 @@ jobs:
           cargo run --locked --example arithmetic_curve
           cargo run --locked --example euler_factors
           cargo run --locked --example finite_models
+          cargo run --locked --example galois_characters
           cargo run --locked --example zx_axioms
           cargo run --locked --example tensor_network
           cargo run --locked --example zh_diagrams

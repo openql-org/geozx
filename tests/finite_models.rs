@@ -662,7 +662,7 @@ fn bell(word: &[i64], strands: usize) -> Monodromy<CyclotomicRing> {
     Monodromy::of_diagram(&program.to_graph().unwrap(), limits()).unwrap()
 }
 #[test]
-fn eigenphases_are_eighth_roots_with_multiplicity() {
+fn eigenphases_have_multiplicity_and_the_traces_of_powers() {
     // exp(i pi/4 X (x) Y) has the eigenvalues exp(i pi/4) and exp(-i pi/4) twice.
     let crossing = bell(&[1], 2);
     let expected = [phase(1, 4), phase(1, 4), phase(7, 4), phase(7, 4)];
@@ -682,8 +682,13 @@ fn eigenphases_are_eighth_roots_with_multiplicity() {
             .fold(C::ZERO, |sum, x| sum.checked_add(*x).unwrap());
         assert_eq!(sum, *trace);
     }
-    // The product of two crossings on three strands has eigenvalues of order three or six.
-    assert_eq!(bell(&[1, 2], 3).eigenphases(), Err(Error::UnsupportedPhase));
+    // Two crossings on three strands: the third power has the trace -8, so all eight cubes are
+    // -1. The trace four then leaves exp(i pi/3) and exp(-i pi/3), four times each.
+    let pair = bell(&[1, 2], 3);
+    let traces = pair.forward().trace_powers(3, pair.context()).unwrap();
+    assert_eq!(traces, [8, 4, -4, -8].map(C::integer));
+    let expected = [[phase(1, 3); 4], [phase(5, 3); 4]].concat();
+    assert_eq!(pair.eigenphases().unwrap(), expected);
     let c = LinearContext::new(CyclotomicRing, 2, limits()).unwrap();
     let map = |x: [i128; 4]| LinearMap::new(1, 1, &x.map(C::integer), &c).unwrap();
     let shear = Monodromy::new(map([1, 1, 0, 1]), map([1, -1, 0, 1]), &c).unwrap();

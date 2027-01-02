@@ -24,6 +24,9 @@ pub trait ComplexEmbedding: Ring {
     fn conjugate(&self, value: &Self::Element) -> Result<Self::Element>;
     /// The image as a pair of `f64` estimates.
     fn embed(&self, value: &Self::Element) -> Result<Complex64>;
+    /// The exact quotient by a positive integer. If it is not in the ring, the result is an
+    /// `UnsupportedCoefficient`.
+    fn divide(&self, value: &Self::Element, divisor: u32) -> Result<Self::Element>;
 }
 impl ComplexEmbedding for RationalField {
     fn conjugate(&self, value: &Rational) -> Result<Rational> {
@@ -32,6 +35,9 @@ impl ComplexEmbedding for RationalField {
     fn embed(&self, value: &Rational) -> Result<Complex64> {
         Complex64::new(value.numerator() as f64 / value.denominator() as f64, 0.)
     }
+    fn divide(&self, value: &Rational, divisor: u32) -> Result<Rational> {
+        value.checked_mul(Rational::new(1, i128::from(divisor))?)
+    }
 }
 impl ComplexEmbedding for CyclotomicRing {
     fn conjugate(&self, value: &Cyclotomic8) -> Result<Cyclotomic8> {
@@ -39,6 +45,17 @@ impl ComplexEmbedding for CyclotomicRing {
     }
     fn embed(&self, value: &Cyclotomic8) -> Result<Complex64> {
         Complex64::from_scalar(*value)
+    }
+    fn divide(&self, value: &Cyclotomic8, divisor: u32) -> Result<Cyclotomic8> {
+        let twos = divisor.trailing_zeros();
+        let odd = i128::from(divisor.checked_shr(twos).unwrap_or(0));
+        let coefficients = value.coefficients();
+        if odd == 0 || coefficients.iter().any(|c| c % odd != 0) {
+            return Err(Error::UnsupportedCoefficient);
+        }
+        let exponent = value.exponent().checked_add(twos);
+        let exponent = exponent.ok_or(Error::ArithmeticOverflow)?;
+        Ok(Cyclotomic8::new(coefficients.map(|c| c / odd), exponent))
     }
 }
 

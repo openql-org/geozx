@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: Copyright 2027 OpenQL Project
 
 //! Semidefinite forms, finite cochain complexes with metrics, and spectra on circles.
-use super::Monodromy;
+use super::{Monodromy, unity::phases};
 use crate::{
-    Cyclotomic8, Error, EvaluationLimits, RationalPhase, Result,
+    Error, EvaluationLimits, RationalPhase, Result,
     algebra::{
         rational::Rational,
         rational_matrix::{RationalMatrix, dot},
@@ -188,36 +188,16 @@ impl CochainComplex {
 
 impl Monodromy<CyclotomicRing> {
     /// The phases of the eigenvalues with multiplicity, in ascending order from 0 to 2 pi. The
-    /// map must be unitary, or it is an `InvalidLocalSystem`. An eigenvalue that is not an
-    /// eighth root of unity is an `UnsupportedPhase`.
+    /// map must be unitary, or it is an `InvalidLocalSystem`. An eigenvalue that is not a root
+    /// of unity is an `UnsupportedPhase`. The search is exact, and `max_work` bounds it.
     pub fn eigenphases(&self) -> Result<Vec<RationalPhase>> {
         if !self.is_unitary()? {
             return Err(Error::InvalidLocalSystem);
         }
-        // The same coefficients, with the highest power of x first, are those of det(x - A).
         let mut polynomial = self.forward().characteristic_polynomial(self.context())?;
-        let mut phases = vec![];
-        for power in 0..8 {
-            let root = Cyclotomic8::omega(power);
-            while polynomial.len() > 1 {
-                let mut value = Cyclotomic8::ZERO;
-                let mut quotient = vec![];
-                for &c in &polynomial {
-                    value = value.checked_mul(root)?.checked_add(c)?;
-                    quotient.push(value);
-                }
-                if value != Cyclotomic8::ZERO {
-                    break;
-                }
-                quotient.pop();
-                polynomial = quotient;
-                phases.push(RationalPhase::new(i128::from(power), 4)?);
-            }
-        }
-        if polynomial.len() > 1 {
-            return Err(Error::UnsupportedPhase);
-        }
-        Ok(phases)
+        // In the opposite order the coefficients are those of det(x - A).
+        polynomial.reverse();
+        phases(&polynomial, self.context().limits().max_work)
     }
 }
 /// Frequencies of D = -i d/dx on sections over a circle of length L that satisfy
