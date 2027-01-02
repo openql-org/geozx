@@ -161,7 +161,9 @@ pub enum Error {
     UnsupportedCoefficient,
     /// A modulus is zero, or an automorphism of a cyclotomic field is not a unit modulo it.
     InvalidNumberField,
-    /// A distance is negative, a scale is not positive, or one of them is not finite.
+    /// Maps of a local system are not inverse, or its orbits or ranks do not fit together.
+    InvalidLocalSystem,
+    /// A distance or a time is negative, a scale is not positive, or one of them is not finite.
     InvalidScale,
     /// The ordered inputs and outputs are not exactly the boundary nodes.
     InvalidBoundary,
@@ -244,6 +246,7 @@ impl Error {
             Self::InvalidTensorNetwork => "InvalidTensorNetwork",
             Self::UnsupportedCoefficient => "UnsupportedCoefficient",
             Self::InvalidNumberField => "InvalidNumberField",
+            Self::InvalidLocalSystem => "InvalidLocalSystem",
             Self::InvalidScale => "InvalidScale",
             Self::InvalidBoundary => "InvalidBoundary",
             Self::InvalidArity { .. } => "InvalidArity",

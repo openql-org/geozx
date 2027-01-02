@@ -38,7 +38,7 @@ flowchart BT
   topology[topology] --> category
   tensor_network[tensor_network] --> core
   arithmetic_tensor[arithmetic_tensor] --> tensor_network
-  arithmetic_curve[arithmetic_curve] --> tensor_network
+  arithmetic_curve[arithmetic_curve] --> representation
   zh[zh] --> arithmetic_tensor
   representation[representation] --> topology
   representation --> tensor_network
@@ -60,7 +60,7 @@ table lists all direct uses. Every layer also uses `error`.
 | `topology` | Braids, link diagrams, knot groups, bracket and Jones polynomials, Khovanov homology | algebra, category, semantics |
 | `tensor_network` | Placed tensors with arbitrary axis dimensions over exact rings | algebra, metric, semantics, zx graph records |
 | `arithmetic_tensor` | Products of placed shared labels, weighted lengths, two-error bounds | algebra, metric, semantics, tensor_network |
-| `arithmetic_curve` | Closed orbits of abelian number fields, elementary divisors, local prices, heights | algebra, semantics, tensor_network |
+| `arithmetic_curve` | Closed orbits of abelian number fields, local systems, finite Euler products, elementary divisors, local prices, heights | algebra, category, representation, semantics, tensor_network, topology, zx graph records |
 | `zh` | Placed ZH diagrams over exact rings, their rules and conversions | algebra, metric, semantics, zx graph records, tensor_network, arithmetic_tensor |
 | `representation` | Yang-Baxter operators, functors out of braids, linear maps, the binary census | algebra, category, circuits, semantics, tensor_network, topology |
 | `cli` | Argument parsing, command orchestration, input and output | algebra, circuits, semantics, topology, zx |

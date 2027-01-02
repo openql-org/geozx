@@ -7,8 +7,9 @@ SPDX-FileCopyrightText: Copyright 2027 OpenQL Project
 
 `arithmetic_curve` covers the finite, computable data of
 [The arithmetic tensor curve](https://github.com/openai/math/blob/main/preprints/The-arithmetic-tensor-curve-December-30-2026/guide/guide.pdf):
-the closed orbits over primes with their field covers, the prices of matrices at the places of
-a number field, and valuations and heights of rational tensors. Below, "Paper I" is the first paper of that series.
+the closed orbits over primes with their field covers, local systems with finite Euler
+products, the prices of matrices at the places of a number field, and valuations and heights
+of rational tensors. Below, "Paper I" is the first paper of that series.
 
 The series attaches to a number field F a stack with an action of the real line, the flow. A
 prime v with residue field of q elements gives a closed orbit of period log q, and an
@@ -44,6 +45,65 @@ sum over returns of weight * h(time) + integral of exp(-x/2) h(x) / (1 - exp(-2x
 
 Times and periods use natural logarithms, since the flow for the time x multiplies degrees
 by exp(x).
+
+## Local systems
+
+A local system on a circle is determined up to isomorphism by the conjugacy class of its
+monodromy, the invertible map A of transport once around the circle.
+
+- `Monodromy` holds A with its inverse. `new` checks the inverse law, and `unitary` takes the
+  conjugate transpose as the inverse. Other maps are an InvalidLocalSystem. `after` composes the
+  steps of a subdivided circle, and `power` gives the transport for any integer winding number.
+- `of_braid` maps a braid by a [representation](topology.md), and `of_diagram` evaluates a
+  diagram with a unitary map, including its scalar.
+- `LocalSystem` assigns monodromies over one ring and of one rank to different closed orbits.
+
+The assignment of a map to an orbit is free input. It need not come from a representation of
+a Galois or Weil group, and a braid does not determine a prime.
+
+Let P(z) = det(1 - z A) for A of rank n, and t_j = tr(A^j). Both are exact:
+
+- `LinearMap::characteristic_polynomial` computes P by Berkowitz's method, which has no
+  divisions and is valid over every commutative ring.
+- `LinearMap::trace_powers` uses Newton's identities in the direction that needs no division,
+  t_k = -(k c_k + c_1 t_(k-1) + ... + c_(k-1) t_1) for P = 1 + c_1 z + ... + c_n z^n.
+- `diagram_traces` composes a diagram D with itself j times, joins outputs to inputs, and
+  evaluates the closed diagram. The value is t_j for the map of D, because joining a wire sums
+  over one index. This is the ordinary trace. The quantum trace of `kauffman_trace` and the
+  invariants of links under both Markov moves are different quantities.
+
+Conjugate maps, and so conjugate braids, have equal P and t_j. Rewriting that preserves the
+scalar preserves them too. A factor c changes P(z) to P(c z), so a diagram known only up to a
+scalar has no definite P: the identity on one wire gives (1 - z)^2 and its negative (1 + z)^2.
+
+For a finite set of orbits with periods log q,
+
+```text
+L(s) = product of 1 / P(q^(-s)),
+-L'(s) / L(s) = sum of (log q) t_j q^(-j s) over the orbits and j >= 1.
+```
+
+The second sum runs over returns. It converges absolutely where q^(-Re s) times the spectral
+radius of A is below one on every orbit. `euler_product` and `minus_log_derivative` use closed
+forms at every s except near poles: a cancellation in P beyond the factor 2^-26 is a
+NumericalPrecisionLoss. `minus_log_derivative_series` sums the first J rounds. If every A is
+unitary and Re s > 0, then abs(t_j) <= n, and with r = q^(-Re s) the rest is at most
+
+```text
+sum over the orbits of n (log q) r^(J+1) / (1 - r).
+```
+
+The bound does not include rounding errors. `periodic_sum` replaces q^(-j s) by
+q^(-j/2) h(j log q), which extends the sum over `Return::weight` to coefficients.
+
+These methods need a `ComplexEmbedding` of the coefficient ring, which Q and Z[1/2, zeta] have
+and prime fields do not. Entries 0 and 1 over F_2 are not complex numbers, and a solution of the
+Yang-Baxter equation over F_2 need not be one over Q.
+
+If p is unramified in an abelian field F, take for A the permutation of the sheets of F by
+Frobenius at p. Each place v over p is a cycle of length f, so P(z) is the product of 1 - z^f,
+and P(p^(-s)) is the product of 1 - q_v^(-s). The factors over Q are thus those of the Dedekind
+zeta function of F.
 
 ## Prices of a matrix
 
@@ -126,10 +186,14 @@ and the identity has H = 1.
   correspondences with automorphic and Galois representations are not represented. An
   admissible price of tensors with three or more sites exists by a compactness argument that
   gives no algorithm. Prices are therefore limited to matrices, where rank determines them.
-- Fields that are not abelian over Q, and coefficients other than the trivial one on returns,
-  are not implemented. Prices use the single field K.
-- Orbits, divisors, valuations, primitive coordinates, and the indices of heights are exact. Periods, prices, gaps, and heights are `f64`
-  estimates, not outward-rounded certificates.
+- L(s) is a finite product. It has no archimedean factors, no functional equation, and no zeros,
+  and nothing follows from it about zeros of completed L-functions. At a ramified prime the
+  factor uses A on the whole module; invariants under inertia, nilpotent parts of Weil-Deligne
+  representations, and the SU(2) blocks of the preprint are not implemented.
+- Fields that are not abelian over Q are not implemented. Prices use the single field K.
+- Orbits, polynomials, traces, divisors, valuations, primitive coordinates, and the indices of
+  heights are exact. Periods, values of L, prices, gaps, and heights are `f64` estimates, not
+  outward-rounded certificates.
 - `EvaluationLimits` bounds components and work. Work counts the entries searched for pivots,
   trial divisors, and 2 p for each odd prime p that divides a divisor, so a large prime factor
   is an EvaluationLimit. Intermediate numbers outside `i128` are an ArithmeticOverflow.
@@ -142,9 +206,16 @@ formula with the first ten known zeros of the zeta function. Divisors are recove
 seeded random products with known divisors, and gaps from closed formulas at primes of every
 residue modulo eight. The product formula is checked on all of these matrices.
 Rational valuations and heights are compared with worked examples, with sums over places for
-small fractions, and with `CutPrices` for dyadic matrices. These results
+small fractions, and with `CutPrices` for dyadic matrices.
+
+Characteristic polynomials are compared with determinants by the Leibniz formula over Q,
+Z[1/2, zeta], F_2, and F_7, and traces with matrix powers. For programs of the swap and the Bell
+operator, traces agree between closed diagrams, repeated braid words, and polynomials, also after
+exact simplification. Euler products are compared with closed values, with Catalan's constant
+for the character modulo four, and with the places of five abelian fields. These results
 have no Lean proofs.
 
 ```sh
 cargo run --example arithmetic_curve
+cargo run --example euler_factors
 ```

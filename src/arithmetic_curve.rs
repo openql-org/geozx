@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: Copyright 2027 OpenQL Project
 
-//! Finite data of arithmetic tensor curves: closed orbits over primes, field covers, and
-//! the local prices and heights of matrices.
+//! Finite data of arithmetic tensor curves: closed orbits over primes, field covers, local
+//! systems with their finite Euler products, and the local prices and heights of matrices.
 //!
 //! The curve itself is a stack whose construction is not effective, and it is not
 //! represented. Orbits are computed for abelian number fields, prices for matrices over
@@ -13,8 +13,12 @@
 //! of the flow are natural logarithms.
 use crate::{Error, EvaluationLimits, Result, algebra::ring::PrimeField};
 
+mod local_system;
+mod monodromy;
 mod prices;
 mod rational;
+pub use local_system::{LocalFactor, LocalSystem, PartialSum};
+pub use monodromy::{ComplexEmbedding, Monodromy, diagram_traces};
 pub use prices::{CutPrices, PlaceDivisors};
 pub use rational::{
     PrimeValuation, ProjectiveHeight, absolute_value_product, prime_valuations, valuation,

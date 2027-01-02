@@ -92,6 +92,7 @@ fn every_error_code_is_its_variant_name_without_payload() {
         (InvalidTensorNetwork, "InvalidTensorNetwork"),
         (UnsupportedCoefficient, "UnsupportedCoefficient"),
         (InvalidNumberField, "InvalidNumberField"),
+        (InvalidLocalSystem, "InvalidLocalSystem"),
         (InvalidScale, "InvalidScale"),
         (InvalidBoundary, "InvalidBoundary"),
         (

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact linear maps between tensor powers of a free module V = R^d.
 use crate::{
@@ -38,7 +38,7 @@ impl<R: Ring + Clone + PartialEq> LinearContext<R> {
         self.limits
     }
     /// Rank of a tensor power of V, bounded before anything is allocated.
-    fn size(&self, factors: usize) -> Result<usize> {
+    pub(crate) fn size(&self, factors: usize) -> Result<usize> {
         if factors > self.limits.max_edges {
             return Err(Error::EvaluationLimit);
         }
@@ -140,6 +140,84 @@ impl<R: Ring + Clone + PartialEq> LinearMap<R> {
         }
         Ok(profile)
     }
+}
+impl<R: Ring + Clone + PartialEq> LinearMap<R> {
+    /// The coefficients of det(1 - z A) from z^0 on, for an endomorphism A of a module of
+    /// rank n. In the opposite order they are those of det(x - A). Berkowitz's method uses no
+    /// division, so the ring is arbitrary. `max_work` must be at least n^4.
+    pub fn characteristic_polynomial(&self, context: &LinearContext<R>) -> Result<Vec<R::Element>> {
+        context.expect(self)?;
+        expect_endomorphism(self, &self.outputs)?;
+        let (ring, n) = (&self.ring, context.size(self.inputs)?);
+        context.work([n.saturating_mul(n), n, n])?;
+        let minus = ring.integer(-1)?;
+        let a = self.tensor.data();
+        let mut polynomial = vec![ring.integer(1)?];
+        // Extend the leading r by r block M by the row R, the column C, and the corner.
+        for r in 0..n {
+            let row = &a[r * n..r * n + r];
+            let mut vector: Vec<_> = (0..r).map(|i| a[i * n + r].clone()).collect();
+            // 1, -corner, -R C, -R M C, ..., -R M^(r-1) C.
+            let mut column = vec![ring.integer(1)?, ring.mul(&minus, &a[r * n + r])?];
+            for _ in 0..r {
+                column.push(ring.mul(&minus, &dot(ring, row, &vector)?)?);
+                let next = (0..r).map(|i| dot(ring, &a[i * n..i * n + r], &vector));
+                vector = next.collect::<Result<_>>()?;
+            }
+            let next = (0..r + 2).map(|i| {
+                let known = &polynomial[..=i.min(r)];
+                dot(ring, known, column[..=i].iter().rev())
+            });
+            polynomial = next.collect::<Result<_>>()?;
+        }
+        Ok(polynomial)
+    }
+    /// The traces of A^0, A^1, ..., A^count, from `characteristic_polynomial`.
+    pub fn trace_powers(
+        &self,
+        count: usize,
+        context: &LinearContext<R>,
+    ) -> Result<Vec<R::Element>> {
+        power_sums(&self.characteristic_polynomial(context)?, count, context)
+    }
+}
+/// The sum of products of two sequences, up to the end of the shorter one.
+fn dot<'a, R: Ring>(
+    ring: &R,
+    left: &[R::Element],
+    right: impl IntoIterator<Item = &'a R::Element>,
+) -> Result<R::Element>
+where
+    R::Element: 'a,
+{
+    let mut total = ring.integer(0)?;
+    for (x, y) in left.iter().zip(right) {
+        total = ring.add(&total, &ring.mul(x, y)?)?;
+    }
+    Ok(total)
+}
+/// Newton's identities t_k = -(k c_k + c_1 t_(k-1) + ... + c_(k-1) t_1) for the power sums
+/// of a polynomial 1 + c_1 z + ... + c_n z^n = det(1 - z A), with c_k = 0 for k > n. In this
+/// direction they need no division.
+pub(crate) fn power_sums<R: Ring + Clone + PartialEq>(
+    polynomial: &[R::Element],
+    count: usize,
+    context: &LinearContext<R>,
+) -> Result<Vec<R::Element>> {
+    let ring = &context.ring;
+    context.work([count, polynomial.len(), 1])?;
+    let minus = ring.integer(-1)?;
+    let n = polynomial.len() - 1;
+    let mut sums = vec![ring.integer(n as i128)?];
+    for k in 1..=count {
+        let mut total = dot(ring, &polynomial[1..k.min(n + 1)], sums[1..].iter().rev())?;
+        if k <= n {
+            let first = ring.mul(&ring.integer(k as i128)?, &polynomial[k])?;
+            total = ring.add(&total, &first)?;
+        }
+        sums.push(ring.mul(&minus, &total)?);
+    }
+    Ok(sums)
 }
 impl LinearMap<PrimeField> {
     /// Inverse over a field; InvalidUnit if the map is not invertible.

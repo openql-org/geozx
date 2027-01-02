@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Functors from braids into any monoidal category with a Yang-Baxter operator.
 mod census;
@@ -7,6 +7,7 @@ mod linear;
 pub use census::{
     BinaryYangBaxterCensus, GaugeOrbit, binary_yang_baxter_census, binary_yang_baxter_operator,
 };
+pub(crate) use linear::power_sums;
 pub use linear::{LinearContext, LinearMap};
 
 use crate::{
@@ -165,6 +166,10 @@ impl<M: Monoidal<Object = usize>> BraidRepresentation<M> {
     }
     pub fn operator(&self) -> &YangBaxterOperator<M> {
         &self.operator
+    }
+    /// The context of the target category.
+    pub fn context(&self) -> &M::Context {
+        &self.context
     }
 }
 impl<M: Monoidal<Object = usize>> Functor for BraidRepresentation<M> {

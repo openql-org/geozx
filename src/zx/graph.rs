@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Open ZX diagrams as graphs with a site for every node, parallel edges, and self-loops.
 use crate::{Cyclotomic8, GlobalFactor};
@@ -516,8 +516,13 @@ impl Graph {
         combined.validate()?;
         Ok(combined)
     }
-    /// Connect each output to the input with the same position, on the same site.
-    pub(crate) fn trace(mut self) -> Result<Self> {
+    /// Connect each output to the input with the same position. The value of the closed
+    /// diagram is the trace of the map, with the scalar of the graph. Different numbers of
+    /// inputs and outputs are a `BoundaryTypeMismatch`, and different sites a `NonLocalEdge`.
+    pub fn trace(mut self) -> Result<Self> {
+        if self.inputs.len() != self.outputs.len() {
+            return Err(Error::BoundaryTypeMismatch);
+        }
         let pairs = std::mem::take(&mut self.outputs).into_iter();
         for (output, input) in pairs.zip(std::mem::take(&mut self.inputs)) {
             for id in [output, input] {

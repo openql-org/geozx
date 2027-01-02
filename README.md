@@ -195,10 +195,29 @@ assert_eq!((height.sup_index(), height.square_index()), (3, 13));
 # Ok::<(), geozx::Error>(())
 ```
 
+A braid representation or a unitary diagram gives the monodromy of a local system on an orbit,
+with an exact Euler factor:
+
+```rust
+use geozx::{*, algebra::rational::{Rational, RationalField}, arithmetic_curve::*};
+use geozx::{numeric::Complex64, representation::*, topology::*};
+let context = LinearContext::new(RationalField, 2, EvaluationLimits::default())?;
+let swap = BraidRepresentation::new(YangBaxterOperator::swap(&context)?, context);
+let crossing = Braid::new(2, &[1], &TopologyLimits::default())?;
+let monodromy = Monodromy::of_braid(&swap, &crossing)?;
+let orbit = AbelianField::rationals().orbits_over(2)?.remove(0);
+let system = LocalSystem::new(vec![(orbit, monodromy)])?;
+// det(1 - z A) = 1 - 2z + 2z^3 - z^4, and its inverse at z = 1/2 is 16/3.
+let expected = [1, -2, 0, 2, -1].map(|n| Rational::integer(n).unwrap());
+assert_eq!(system.factors()[0].polynomial(), expected);
+assert!((system.euler_product(Complex64::ONE)?.re - 16. / 3.).abs() < 1e-12);
+# Ok::<(), geozx::Error>(())
+```
+
 The curve itself is not represented. The
 [arithmetic curve contract](https://github.com/openql-org/geozx/blob/main/docs/specifications/arithmetic-curve.md)
 states what is computed and proves the bound of all gaps by the height. Run
-`cargo run --example arithmetic_curve`.
+`cargo run --example arithmetic_curve` and `cargo run --example euler_factors`.
 
 ## ZH diagrams
 

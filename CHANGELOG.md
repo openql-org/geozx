@@ -11,8 +11,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Arithmetic tensor curves**: closed orbits, returns, and fiber products for abelian number
   fields, and elementary divisors, local prices, and projective heights of exact matrices over
   `Z[1/2, exp(i pi/4)]`. Exact rational numbers as a coefficient ring, with valuations, the
-  product formula, and projective heights of rational tensors. The [contract](docs/specifications/arithmetic-curve.md) states which
+  product formula, and projective heights of rational tensors. Local systems on closed orbits
+  with monodromies from matrices, braids, and unitary diagrams, and their finite Euler products.
+  The [contract](docs/specifications/arithmetic-curve.md) states which
   parts of the theory are not represented.
+- **Characteristic polynomials and traces**: `LinearMap::characteristic_polynomial` and
+  `trace_powers` over any coefficient ring, `Graph::trace`, and traces of the powers of a diagram
+  from closed diagrams.
 
 ## [0.0.1] - 2026-12-31
 
