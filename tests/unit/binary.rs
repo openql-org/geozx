@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::*;
 #[test]
 fn submatrix_preserves_selection_order_and_rejects_out_of_bounds() {
@@ -19,6 +19,6 @@ fn submatrix_preserves_selection_order_and_rejects_out_of_bounds() {
                 ..limits
             }
         ),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_entries")))
     );
 }

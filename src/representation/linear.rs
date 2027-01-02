@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact linear maps between tensor powers of a free module V = R^d.
+use crate::error::within;
 use crate::{
     Error, EvaluationLimits, Result,
     algebra::ring::{PrimeField, Ring},
@@ -40,17 +41,24 @@ impl<R: Ring + Clone + PartialEq> LinearContext<R> {
     /// Rank of a tensor power of V, bounded before anything is allocated.
     pub(crate) fn size(&self, factors: usize) -> Result<usize> {
         if factors > self.limits.max_edges {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_edges")));
         }
         let size = volume(std::iter::repeat_n(self.dimension, factors))?;
-        self.bounded(Some(size), self.limits.max_entries)
-    }
-    fn bounded(&self, amount: Option<usize>, limit: usize) -> Result<usize> {
-        amount.filter(|&n| n <= limit).ok_or(Error::EvaluationLimit)
+        within(
+            Some(size),
+            self.limits.max_entries,
+            "max_entries",
+            Error::EvaluationLimit,
+        )
     }
     fn work(&self, factors: [usize; 3]) -> Result<usize> {
         let work = factors.iter().try_fold(1usize, |w, &n| w.checked_mul(n));
-        self.bounded(work, self.limits.max_work)
+        within(
+            work,
+            self.limits.max_work,
+            "max_work",
+            Error::EvaluationLimit,
+        )
     }
     /// Maps over another ring or another V are not arrows of this category.
     fn expect(&self, map: &LinearMap<R>) -> Result<()> {

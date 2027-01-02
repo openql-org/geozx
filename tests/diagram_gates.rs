@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{circuit::Gate, diagram::*, *};
 #[path = "fixtures/qiskit_matrices.rs"]
 mod fixtures;
@@ -264,7 +264,7 @@ fn vertex_limits_and_invalid_operands_leave_the_builder_unchanged() {
             control: 0,
             target: 1
         }),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(Some("max_vertices")))
     );
     assert_eq!(b, before);
     for operation in [
@@ -299,7 +299,10 @@ fn one_hundred_thousand_cnots_build_without_scalar_expansion() {
     }
     assert_eq!(b.node_count(), 200004);
     assert_eq!(b.factor().sqrt2_power, 100000);
-    assert_eq!(b.append(Gate::H(0)), Err(Error::ConstructionLimit));
+    assert_eq!(
+        b.append(Gate::H(0)),
+        Err(Error::ConstructionLimit(Some("max_vertices")))
+    );
     let d = b.finish();
     assert_eq!(d.unscaled_graph().edge_count(), 300002);
     d.unscaled_graph().validate().unwrap();
@@ -406,7 +409,7 @@ fn geometric_locality_unknown_sites_and_initial_limits_are_checked() {
     assert_eq!(builder, before);
     assert!(matches!(
         DiagramBuilder::new(space, vec![a, b], DiagramLimits { max_vertices: 3 }),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(Some("max_vertices")))
     ));
 }
 
@@ -436,7 +439,7 @@ fn projecting_a_prepared_one_is_zero_and_failed_ancilla_plans_are_atomic() {
             controls: vec![0, 1, 2, 3],
             target: 4
         }),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(Some("max_vertices")))
     );
     assert_eq!(b, before);
 }
@@ -474,7 +477,10 @@ fn cz_uses_two_spiders_and_one_h_edge_at_the_exact_vertex_limit() {
     }
     let mut b = builder(2, 5);
     let before = b.clone();
-    assert_eq!(b.append(Operation::Cz(0, 1)), Err(Error::ConstructionLimit));
+    assert_eq!(
+        b.append(Operation::Cz(0, 1)),
+        Err(Error::ConstructionLimit(Some("max_vertices")))
+    );
     assert_eq!(b, before);
 }
 #[test]

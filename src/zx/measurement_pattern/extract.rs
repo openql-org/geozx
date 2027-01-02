@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 use super::model::*;
 use crate::{
@@ -14,7 +14,10 @@ use std::collections::{BTreeMap, BTreeSet};
 struct Work(usize);
 impl Work {
     fn charge(&mut self, n: usize) -> Result<()> {
-        self.0 = self.0.checked_sub(n).ok_or(Error::ExtractionLimit)?;
+        self.0 = self
+            .0
+            .checked_sub(n)
+            .ok_or(Error::ExtractionLimit(Some("max_work")))?;
         Ok(())
     }
 }
@@ -33,7 +36,7 @@ fn step(
             .len()
             .checked_mul(6)
             .and_then(|n| n.checked_mul(set.len() + 1))
-            .ok_or(Error::ExtractionLimit)?,
+            .ok_or(Error::ExtractionLimit(None))?,
     )?;
     let mut product = PauliRow::identity(open.vertices.len());
     for vertex in set {

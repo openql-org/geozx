@@ -3,6 +3,7 @@
 
 //! Dense rational matrices and exact elimination.
 use super::rational::Rational;
+use crate::error::within;
 use crate::{Error, EvaluationLimits, Result};
 
 /// A row-major matrix of rational numbers. Zero rows or columns are allowed.
@@ -15,14 +16,12 @@ pub struct RationalMatrix {
 /// Bound the rows, columns, and entries of a result, and the multiplications that it needs.
 fn bounded(shape: [usize; 2], steps: usize, limits: EvaluationLimits) -> Result<()> {
     let entries = shape[0].checked_mul(shape[1]);
+    let size = entries.map(|n| n.max(shape[0]).max(shape[1]));
+    let limit = Error::EvaluationLimit;
+    within(size, limits.max_entries, "max_entries", limit)?;
     let work = entries.and_then(|n| n.checked_mul(steps));
-    let fits = entries.is_some_and(|n| n.max(shape[0]).max(shape[1]) <= limits.max_entries)
-        && work.is_some_and(|n| n <= limits.max_work);
-    if fits {
-        Ok(())
-    } else {
-        Err(Error::EvaluationLimit)
-    }
+    within(work, limits.max_work, "max_work", limit)?;
+    Ok(())
 }
 /// The sum of products of two vectors of one length.
 pub(crate) fn dot<'a>(

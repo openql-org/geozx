@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! ZX diagrams whose phases depend on Boolean variables, such as measurement outcomes.
 //! See `docs/specifications/classical-control.md`.
+use crate::error::within;
 use crate::{
     EdgeKind, Error, GlobalFactor, Graph, NodeId, NodeKind, RationalPhase as P, Result, SiteId,
     simplify::{DecompositionLimits, SimplifyOptions, evaluate_closed, simplify},
@@ -60,7 +61,7 @@ impl BooleanFunction {
     }
     pub(crate) fn product(&self, other: &Self, max_terms: usize) -> Result<Self> {
         if self.0.len().saturating_mul(other.0.len()) > max_terms {
-            return Err(Error::ConstructionLimit);
+            return Err(Error::ConstructionLimit(Some("max_terms")));
         }
         let mut result = Self::default();
         for (a, x) in &self.0 {
@@ -244,9 +245,7 @@ impl BooleanDiagram {
                 // (-1)^(|T| - 1) / 2^(k - 1) times the parity of T.
                 let subsets = 1usize.checked_shl(factors.len() as u32);
                 let cost = subsets.filter(|_| factors.len() < 64);
-                left = cost
-                    .and_then(|cost| left.checked_sub(cost))
-                    .ok_or(Error::ConstructionLimit)?;
+                left -= within(cost, left, "max_terms", Error::ConstructionLimit)?;
                 let power = 1i128 << factors.len().max(1) >> 1;
                 let part = phase.denominator().checked_mul(power);
                 let part = P::new(phase.numerator(), part.ok_or(Error::ArithmeticOverflow)?)?;

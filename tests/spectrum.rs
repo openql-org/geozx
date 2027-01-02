@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::spectrum::*;
 use geozx::*;
 fn matrix(rows: usize, cols: usize, data: Vec<u8>) -> BinaryMatrix {
@@ -89,11 +89,11 @@ fn invalid_state_families_and_cuts_are_rejected() {
     ));
     assert!(matches!(
         CutState::css_state(matrix(1, 1, vec![1]), RankLimits { max_work: 0, ..l }),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_work")))
     ));
     assert!(matches!(
         CutState::graph_state(matrix(1, 1, vec![0]), RankLimits { max_work: 0, ..l }),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_work")))
     ));
     assert_eq!(ghz(3).log2_cut_rank(&[true], l), Err(Error::InvalidCut));
     assert_eq!(
@@ -104,7 +104,7 @@ fn invalid_state_families_and_cuts_are_rejected() {
                 ..l
             }
         ),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_entries")))
     );
 }
 #[test]
@@ -292,7 +292,7 @@ fn invalid_placements_directions_and_work_limits_are_explicit_errors() {
                 ..l
             }
         ),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(Some("max_factors")))
     );
     assert_eq!(
         s.projection_integral(
@@ -302,7 +302,7 @@ fn invalid_placements_directions_and_work_limits_are_explicit_errors() {
                 ..l
             }
         ),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(Some("max_dimension")))
     );
     assert_eq!(
         s.projection_integral(
@@ -312,7 +312,7 @@ fn invalid_placements_directions_and_work_limits_are_explicit_errors() {
                 ..l
             }
         ),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(Some("max_directions")))
     );
     assert_eq!(
         s.projection_integral(
@@ -322,7 +322,7 @@ fn invalid_placements_directions_and_work_limits_are_explicit_errors() {
                 ..l
             }
         ),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(Some("max_cut_evaluations")))
     );
     assert_eq!(
         s.projection_integral(
@@ -335,7 +335,7 @@ fn invalid_placements_directions_and_work_limits_are_explicit_errors() {
                 ..l
             }
         ),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_entries")))
     );
     assert_eq!(
         s.estimate(SpectrumOptions {
@@ -349,14 +349,14 @@ fn invalid_placements_directions_and_work_limits_are_explicit_errors() {
             planar_directions: usize::MAX,
             ..SpectrumOptions::default()
         }),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(None))
     );
     assert_eq!(
         s.estimate(SpectrumOptions {
             planar_directions: usize::MAX / 2,
             ..SpectrumOptions::default()
         }),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(None))
     );
     let three = placed(ghz(2), &[vec![0., 0., 0.], vec![1., 0., 0.]]);
     assert_eq!(
@@ -410,9 +410,15 @@ fn estimator_wide_budgets_are_checked_before_sampling() {
         },
         ..SpectrumOptions::default()
     };
-    assert_eq!(planar.estimate(options), Err(Error::SpectrumLimit));
+    assert_eq!(
+        planar.estimate(options),
+        Err(Error::SpectrumLimit(Some("max_directions")))
+    );
     let gaussian = placed(ghz(2), &[vec![0., 0., 0.], vec![1., 0., 0.]]);
-    assert_eq!(gaussian.estimate(options), Err(Error::SpectrumLimit));
+    assert_eq!(
+        gaussian.estimate(options),
+        Err(Error::SpectrumLimit(Some("max_directions")))
+    );
     let zero = placed(ghz(3), &[vec![], vec![], vec![]]);
     assert_eq!(
         zero.estimate(SpectrumOptions {
@@ -422,7 +428,7 @@ fn estimator_wide_budgets_are_checked_before_sampling() {
             },
             ..SpectrumOptions::default()
         }),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(Some("max_factors")))
     );
 }
 
@@ -535,7 +541,7 @@ fn default_gaussian_budget_reaches_the_declared_factor_limit() {
     let state = placed(css(0, n, vec![]), &vec![vec![0., 0., 0.]; n]);
     assert_eq!(
         state.estimate(SpectrumOptions::default()),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(Some("max_factors")))
     );
 }
 
@@ -570,7 +576,7 @@ fn spectrum_resource_limits_are_inclusive_at_the_exact_boundary() {
             },
             ..SpectrumOptions::default()
         }),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(Some("max_cut_evaluations")))
     );
     assert_eq!(
         state.estimate(SpectrumOptions {
@@ -578,7 +584,7 @@ fn spectrum_resource_limits_are_inclusive_at_the_exact_boundary() {
             limits,
             ..SpectrumOptions::default()
         }),
-        Err(Error::SpectrumLimit)
+        Err(Error::SpectrumLimit(Some("max_directions")))
     );
 }
 

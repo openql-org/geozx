@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     Cyclotomic8 as C, Error, EvaluationLimits, RationalPhase,
     circuit::Gate,
@@ -206,7 +206,7 @@ fn reverse_only_native_cnot_has_four_hadamards_and_no_extra_scalar() {
                     ..unverified()
                 }
             ),
-            Err(Error::ProgramLimit)
+            Err(Error::ProgramLimit(Some("max_gates")))
         ));
     }
     for max_work in 0..7 {
@@ -219,7 +219,7 @@ fn reverse_only_native_cnot_has_four_hadamards_and_no_extra_scalar() {
                     ..unverified()
                 }
             ),
-            Err(Error::RoutingLimit)
+            Err(Error::RoutingLimit(Some("max_work")))
         ));
     }
     assert!(
@@ -264,11 +264,11 @@ fn directed_maps_retain_arc_identity_validation_and_canonical_order() {
     );
     assert_eq!(
         CouplingMap::new_directed(3, &[(1, 0); 4], limits),
-        Err(Error::RoutingLimit)
+        Err(Error::RoutingLimit(Some("max_edges")))
     );
     assert_eq!(
         CouplingMap::new_directed(4, &[], limits),
-        Err(Error::RoutingLimit)
+        Err(Error::RoutingLimit(Some("max_qubits")))
     );
     assert_eq!(
         CouplingMap::new_directed(3, &[(0, 3)], limits),

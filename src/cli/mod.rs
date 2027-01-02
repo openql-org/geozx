@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 //! Command-line adapters; mathematical algorithms remain in their owning modules.
 mod commands;
 mod options;
@@ -134,7 +134,7 @@ pub fn run(
     };
     let (output, report) = commands::execute(&source, &other, &options)?;
     if output.len() > options.qasm.max_bytes {
-        return Err(Error::QasmLimit.into());
+        return Err(Error::QasmLimit(Some("max_bytes")).into());
     }
     stderr.write_all(report.as_bytes())?;
     stdout.write_all(output.as_bytes())?;
@@ -146,7 +146,7 @@ fn read(
     options: &options::Options,
 ) -> std::result::Result<String, CliError> {
     let max_bytes = options.qasm.max_bytes;
-    let cap = max_bytes.checked_add(1).ok_or(Error::QasmLimit)?;
+    let cap = max_bytes.checked_add(1).ok_or(Error::QasmLimit(None))?;
     let mut source = String::new();
     if path == "-" {
         stdin.take(cap as u64).read_to_string(&mut source)?;
@@ -159,7 +159,7 @@ fn read(
             })?;
     }
     if source.len() > max_bytes {
-        return Err(Error::QasmLimit.into());
+        return Err(Error::QasmLimit(Some("max_bytes")).into());
     }
     Ok(source)
 }

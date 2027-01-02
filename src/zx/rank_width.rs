@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Rank decompositions of diagrams and a reproducible annealing search.
 //!
@@ -208,7 +208,10 @@ impl Search {
         Ok(result)
     }
     fn charge(&mut self, cost: usize) -> Result<()> {
-        self.work = self.work.checked_sub(cost).ok_or(Error::RankLimit)?;
+        self.work = self
+            .work
+            .checked_sub(cost)
+            .ok_or(Error::RankLimit(Some("max_work")))?;
         Ok(())
     }
     /// Recompute one leaf set and cut rank from the children.

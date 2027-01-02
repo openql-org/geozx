@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -182,17 +182,26 @@ fn limits_symbolic_phases_full_scalars_and_large_programs() {
     let reduced = optimize_local(&p, Default::default()).unwrap().program;
     assert_eq!(reduced.scalar(), p.scalar());
     assert_eq!(reduced.factor(), p.factor());
-    for limits in [
-        ProgramLimits {
-            max_qubits: 2,
-            max_gates: 2,
-        },
-        ProgramLimits {
-            max_qubits: 3,
-            max_gates: 1,
-        },
+    for (limits, name) in [
+        (
+            ProgramLimits {
+                max_qubits: 2,
+                max_gates: 2,
+            },
+            "max_qubits",
+        ),
+        (
+            ProgramLimits {
+                max_qubits: 3,
+                max_gates: 1,
+            },
+            "max_gates",
+        ),
     ] {
-        assert_eq!(optimize_local(&p, limits), Err(Error::ProgramLimit));
+        assert_eq!(
+            optimize_local(&p, limits),
+            Err(Error::ProgramLimit(Some(name)))
+        );
     }
     assert!(
         optimize_local(

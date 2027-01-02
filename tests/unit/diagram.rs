@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::*;
 fn builder() -> DiagramBuilder {
     let space = EuclideanSpace::new(0);
@@ -58,7 +58,7 @@ fn scalar_preflight_failures_do_not_commit_a_completed_patch() {
             qubit: 0,
             angle: A::new(2, d - 1).unwrap()
         }),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(Some("max_vertices")))
     );
     assert_eq!(b, before);
     let mut b = builder();

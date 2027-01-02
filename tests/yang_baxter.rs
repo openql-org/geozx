@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -79,7 +79,7 @@ fn census_lists_exactly_the_invertible_solutions() {
     // 1248 is a permutation matrix that is not a solution.
     assert_eq!(bad(0x1248), Err(Error::InvalidYangBaxterOperator));
     let short = binary_yang_baxter_census((1 << 16) - 1);
-    assert_eq!(short, Err(Error::EvaluationLimit));
+    assert_eq!(short, Err(Error::EvaluationLimit(Some("max_candidates"))));
 }
 #[test]
 fn gauge_orbits_partition_the_solutions_and_keep_flattening_ranks() {
@@ -252,7 +252,7 @@ fn invalid_maps_and_exhausted_limits_are_typed() {
     let c = context(prime(5), 2);
     let shape = Err(Error::ShapeMismatch);
     let boundary = Err(Error::BoundaryTypeMismatch);
-    let limit = Err(Error::EvaluationLimit);
+    let limit = |name| Err(Error::EvaluationLimit(name));
     let zero = LinearContext::new(prime(5), 0, limits());
     assert_eq!(zero.map(|_| ()), shape);
     assert_eq!(LinearMap::new(1, 1, &[1, 2, 3], &c).map(|_| ()), shape);
@@ -287,14 +287,27 @@ fn invalid_maps_and_exhausted_limits_are_typed() {
     };
     // Products of 2 by 2 matrices use 4 * 2 multiplications, elimination 2 * 2 * 4.
     assert!(one.after(&one, &tight(2, 4, 8)).is_ok());
-    assert_eq!(one.after(&one, &tight(2, 4, 7)).map(|_| ()), limit);
+    assert_eq!(
+        one.after(&one, &tight(2, 4, 7)).map(|_| ()),
+        limit(Some("max_work"))
+    );
     assert!(one.inverse(&tight(2, 4, 16)).is_ok());
-    assert_eq!(one.inverse(&tight(2, 4, 15)).map(|_| ()), limit);
+    assert_eq!(
+        one.inverse(&tight(2, 4, 15)).map(|_| ()),
+        limit(Some("max_work"))
+    );
     assert!(one.beside(&one, &tight(4, 16, 16)).is_ok());
-    for short in [tight(3, 16, 16), tight(4, 15, 16), tight(4, 16, 15)] {
-        assert_eq!(one.beside(&one, &short).map(|_| ()), limit);
+    for (short, name) in [
+        (tight(3, 16, 16), "max_edges"),
+        (tight(4, 15, 16), "max_entries"),
+        (tight(4, 16, 15), "max_work"),
+    ] {
+        assert_eq!(one.beside(&one, &short).map(|_| ()), limit(Some(name)));
     }
-    assert_eq!(LinearMap::identity(&usize::MAX, &c).map(|_| ()), limit);
+    assert_eq!(
+        LinearMap::identity(&usize::MAX, &c).map(|_| ()),
+        limit(Some("max_edges"))
+    );
 }
 /// A line with sites at 0 and 1.
 fn line() -> (EuclideanSpace, [SiteId; 2]) {
@@ -438,16 +451,28 @@ fn knot_groups_have_the_known_numbers_of_sl2_points() {
 }
 #[test]
 fn homomorphism_counts_check_their_work_first() {
-    let limit = Err(Error::TopologyLimit);
+    let limit = |name| Err(Error::TopologyLimit(name));
     let free = |n| Presentation::new(n, vec![]).unwrap();
     // One unit for each of the 24 assignments.
     assert_eq!(free(1).count_sl2_homomorphisms(&prime(3), 24), Ok(24));
-    assert_eq!(free(1).count_sl2_homomorphisms(&prime(3), 23), limit);
+    assert_eq!(
+        free(1).count_sl2_homomorphisms(&prime(3), 23),
+        limit(Some("max_work"))
+    );
     // Listing the group counts even if there is only one assignment.
     assert_eq!(free(0).count_sl2_homomorphisms(&prime(3), 24), Ok(1));
-    assert_eq!(free(0).count_sl2_homomorphisms(&prime(3), 23), limit);
-    assert_eq!(free(0).count_symmetric_homomorphisms(12, 1000), limit);
+    assert_eq!(
+        free(0).count_sl2_homomorphisms(&prime(3), 23),
+        limit(Some("max_work"))
+    );
+    assert_eq!(
+        free(0).count_symmetric_homomorphisms(12, 1000),
+        limit(Some("max_work"))
+    );
     // p^3 does not fit in 64 bits.
     let large = prime(4_294_967_291);
-    assert_eq!(free(1).count_sl2_homomorphisms(&large, usize::MAX), limit);
+    assert_eq!(
+        free(1).count_sl2_homomorphisms(&large, usize::MAX),
+        limit(None)
+    );
 }

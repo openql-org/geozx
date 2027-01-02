@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Bounded Pauli flow for explicitly labelled open graphs, with independent validation.
 use crate::open_graph::OpenGraph as Open;
@@ -52,7 +52,10 @@ pub enum PauliFlowSearch {
 struct Work(usize);
 impl Work {
     fn charge(&mut self, amount: usize) -> Result<()> {
-        self.0 = self.0.checked_sub(amount).ok_or(Error::PauliFlowLimit)?;
+        self.0 = self
+            .0
+            .checked_sub(amount)
+            .ok_or(Error::PauliFlowLimit(Some("max_work")))?;
         Ok(())
     }
 }
@@ -143,7 +146,7 @@ fn correction(
             .len()
             .checked_mul(2)
             .and_then(|r| r.checked_mul(columns.len() + 1))
-            .ok_or(Error::PauliFlowLimit)?,
+            .ok_or(Error::PauliFlowLimit(None))?,
     )?;
     let mut matrix = vec![];
     for &v in remaining {
@@ -305,7 +308,7 @@ pub fn validate_pauli_flow(
             open.vertices
                 .len()
                 .checked_mul(set.len() + 1)
-                .ok_or(Error::PauliFlowLimit)?,
+                .ok_or(Error::PauliFlowLimit(None))?,
         )?;
         let x = set.contains(&id);
         let z = set

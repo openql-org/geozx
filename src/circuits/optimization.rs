@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact local gate identities across disjoint-wire operations.
 use crate::{
-    Error, RationalPhase, Result,
+    RationalPhase, Result,
     circuit::Gate,
     program::{Program, ProgramLimits},
 };
@@ -90,9 +90,7 @@ pub fn optimize_local(program: &Program, limits: ProgramLimits) -> Result<LocalO
 }
 /// One linear pass in which every skipped operation acts on disjoint wires.
 fn reduce_adjacent(program: &Program, limits: ProgramLimits) -> Result<LocalOptimization> {
-    if program.qubits() > limits.max_qubits || program.gates().len() > limits.max_gates {
-        return Err(Error::ProgramLimit);
-    }
+    limits.check(program.qubits(), program.gates().len())?;
     let mut frontier = Frontier {
         gates: Vec::new(),
         stacks: vec![vec![]; program.qubits()],

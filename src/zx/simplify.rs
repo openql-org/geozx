@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Whole-diagram simplification, extraction, equivalence, and exact amplitudes.
 use crate::{
@@ -7,6 +7,7 @@ use crate::{
     diagram::DiagramLimits,
     graphlike::{GraphLike, verify},
     net::Net,
+    phase::gcd,
     program::{Program, ProgramLimits},
     rewrite::{SemanticVerification, StopReason, Verification},
     stabilizer::{StabilizerLimits, equivalent_clifford_programs_up_to_global_phase},
@@ -271,4 +272,121 @@ pub fn amplitude(
     let mut net = program_net(program, limits.max_work)?;
     net.plug(&[input, output].concat())?;
     decompose(net, limits)
+}
+
+/// The relation of two diagrams as linear maps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DiagramEquivalence {
+    /// The maps are equal, including their scalars.
+    Equal,
+    /// The first map is numerator * factor / denominator times the second, and both are
+    /// nonzero. The denominator is odd and positive, in lowest terms with the numerator.
+    Proportional {
+        numerator: C,
+        denominator: i128,
+        factor: GlobalFactor,
+    },
+    /// No nonzero multiple of the second map equals the first.
+    Different,
+    /// Phases that are not multiples of pi/4 remain. This does not mean that the maps differ.
+    Undecided,
+}
+/// Compare two diagrams on one site with the same numbers of inputs and outputs. They need not
+/// be unitary, so qubits can start or end within them.
+///
+/// With <X, Y> = tr(X^dagger Y), the Cauchy-Schwarz inequality is an equality exactly if the maps
+/// are proportional, and then A = (<B, A> / <B, B>) B. The traces are values of closed diagrams.
+/// The limits apply to each of the three, and an exceeded limit is an error.
+pub fn check_diagram_equivalence(
+    first: &Graph,
+    second: &Graph,
+    limits: DecompositionLimits,
+) -> Result<DiagramEquivalence> {
+    let shape = |g: &Graph| (g.inputs().len(), g.outputs().len());
+    if shape(first) != shape(second) {
+        return Err(Error::BoundaryTypeMismatch);
+    }
+    match compare_traces(first, second, limits) {
+        Err(Error::UnsupportedPhase) => Ok(DiagramEquivalence::Undecided),
+        result => result,
+    }
+}
+fn inverse(factor: GlobalFactor) -> Result<GlobalFactor> {
+    let power = factor.sqrt2_power.checked_neg();
+    Ok(GlobalFactor {
+        sqrt2_power: power.ok_or(Error::ArithmeticOverflow)?,
+        phase: factor.phase.negated(),
+    })
+}
+/// A nonzero product as a number that sqrt(2) does not divide and the power of sqrt(2).
+fn product(a: (C, i128), b: (C, i128)) -> Result<(C, i128)> {
+    let (odd, power) = a.0.checked_mul(b.0)?.split_sqrt_two();
+    Ok((odd, a.1 + b.1 + power))
+}
+fn compare_traces(
+    first: &Graph,
+    second: &Graph,
+    limits: DecompositionLimits,
+) -> Result<DiagramEquivalence> {
+    // Phases of the factors need not be multiples of pi/4, so they stay outside the traces.
+    let bare = |graph: &Graph| -> Result<Graph> {
+        let mut graph = graph.clone();
+        graph.multiply_factor(inverse(graph.factor())?)?;
+        Ok(graph)
+    };
+    let (a, b) = (bare(first)?, bare(second)?);
+    // One common positive factor keeps the traces of isometries on many qubits small.
+    let wires = (first.inputs().len() + first.outputs().len()) as i128;
+    let trace = |x: &Graph, y: &Graph| -> Result<C> {
+        let mut closed = x.adjoint()?.compose(y)?.trace()?;
+        closed.multiply_factor(GlobalFactor {
+            sqrt2_power: -wires,
+            phase: crate::RationalPhase::ZERO,
+        })?;
+        Ok(evaluate_closed(&closed, limits)?.value)
+    };
+    let (aa, bb) = (trace(&a, &a)?, trace(&b, &b)?);
+    match [aa, bb].map(|x| x == C::ZERO) {
+        [true, true] => return Ok(DiagramEquivalence::Equal),
+        [false, false] => {}
+        _ => return Ok(DiagramEquivalence::Different),
+    }
+    let ba = trace(&b, &a)?;
+    if ba == C::ZERO {
+        return Ok(DiagramEquivalence::Different);
+    }
+    let split = C::split_sqrt_two;
+    let square = product(split(ba), split(ba.conjugate()?))?;
+    if square != product(split(aa), split(bb))? {
+        return Ok(DiagramEquivalence::Different);
+    }
+    // <B, B> is sqrt(2)^q (x + y sqrt(2)) with x odd. Its product with x - y sqrt(2) is the odd
+    // integer x^2 - 2 y^2, which is negative if this conjugation changes the sign of sqrt(2)^q.
+    let ((numerator, p), (odd, q)) = (split(ba), split(bb));
+    let [x, y, _, _] = odd.coefficients();
+    let other = C::new([x, -y, 0, y], 0);
+    let norm = odd.checked_mul(other)?.coefficients()[0];
+    let numerator = numerator.checked_mul(other)?.coefficients();
+    let common = numerator.iter().map(|c| c.unsigned_abs());
+    let divisor = common.fold(norm.unsigned_abs(), gcd) as i128 * norm.signum();
+    let (numerator, denominator) = (C::new(numerator.map(|c| c / divisor), 0), norm / divisor);
+    let ratio = GlobalFactor {
+        sqrt2_power: p - q,
+        phase: crate::RationalPhase::ZERO,
+    };
+    let mut factor = first.factor().checked_mul(inverse(second.factor())?)?;
+    factor = factor.checked_mul(ratio)?;
+    let root = as_factor(numerator).filter(|_| denominator == 1);
+    if let Some(root) = root {
+        factor = factor.checked_mul(root)?;
+    }
+    let numerator = if root.is_some() { C::ONE } else { numerator };
+    if root.is_some() && factor == GlobalFactor::ONE {
+        return Ok(DiagramEquivalence::Equal);
+    }
+    Ok(DiagramEquivalence::Proportional {
+        numerator,
+        denominator,
+        factor,
+    })
 }

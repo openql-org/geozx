@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::GraphGadgetOptions;
 use crate::{Error, NodeId, RationalPhase, Result, graphlike::GraphLike, open_graph::OpenGraph};
 use std::collections::BTreeMap;
@@ -10,7 +10,9 @@ pub(super) struct Gadget {
     pub support: Vec<NodeId>,
 }
 pub(super) fn charge(remaining: &mut usize, cost: usize) -> Result<()> {
-    *remaining = remaining.checked_sub(cost).ok_or(Error::GraphLikeLimit)?;
+    *remaining = remaining
+        .checked_sub(cost)
+        .ok_or(Error::GraphLikeLimit(Some("max_work")))?;
     Ok(())
 }
 pub(super) fn find_pair(
@@ -20,7 +22,7 @@ pub(super) fn find_pair(
 ) -> Result<Option<(Gadget, Gadget)>> {
     let open = OpenGraph::new(graph, options.max_vertices, work, Error::GraphLikeLimit)?;
     let n = open.vertices.len();
-    charge(work, n.checked_mul(n).ok_or(Error::GraphLikeLimit)?)?;
+    charge(work, n.checked_mul(n).ok_or(Error::GraphLikeLimit(None))?)?;
     let degrees: Vec<usize> = open
         .adjacency
         .iter()
@@ -35,7 +37,7 @@ pub(super) fn find_pair(
         {
             continue;
         }
-        charge(work, n.checked_mul(2).ok_or(Error::GraphLikeLimit)?)?;
+        charge(work, n.checked_mul(2).ok_or(Error::GraphLikeLimit(None))?)?;
         let a = open.adjacency[i].iter().position(|&b| b).unwrap();
         let axel = open.vertices[a];
         if degrees[a] < 2

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::rewrite::*;
 use geozx::*;
 #[path = "common/circuits.rs"]
@@ -107,8 +107,12 @@ fn two_cnots_reduce_to_identity_without_dropping_global_scalar() {
 fn toffoli_is_exactly_the_controlled_controlled_not_permutation() {
     let g = circuits::toffoli();
     let limits = EvaluationLimits::default();
-    assert!(g.edges().count() > 12);
-    assert_eq!(evaluate_reference(&g, limits), Err(Error::EvaluationLimit));
+    // The reference sums over two bits for each edge, more terms than a 64-bit number counts.
+    assert!(2 * g.edges().count() >= 64);
+    assert_eq!(
+        evaluate_reference(&g, limits),
+        Err(Error::EvaluationLimit(None))
+    );
     let matrix = evaluate(&g, limits).unwrap();
     for column in 0..8 {
         for row in 0..8 {

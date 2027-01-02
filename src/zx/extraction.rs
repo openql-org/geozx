@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Bounded circuit extraction from graph-like diagrams, with explicit scalars and sites.
 use crate::{
@@ -90,7 +90,7 @@ pub fn extract(graph: &GraphLike, options: ExtractionOptions) -> Result<Extracte
         return Err(Error::BoundaryTypeMismatch);
     }
     if g.node_count() > options.max_vertices {
-        return Err(Error::ExtractionLimit);
+        return Err(Error::ExtractionLimit(Some("max_vertices")));
     }
     let limits = ProgramLimits {
         max_qubits: usize::MAX,
@@ -99,7 +99,7 @@ pub fn extract(graph: &GraphLike, options: ExtractionOptions) -> Result<Extracte
     let net = Net::new(g, BTreeMap::new(), options.max_work);
     let program = net.and_then(|net| net.extract(limits));
     let program = program.map_err(|error| match error {
-        Error::GraphLikeLimit | Error::ProgramLimit => Error::ExtractionLimit,
+        Error::GraphLikeLimit(limit) | Error::ProgramLimit(limit) => Error::ExtractionLimit(limit),
         other => other,
     })?;
     let mut result = ExtractedCircuit {

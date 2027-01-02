@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: Copyright 2027 OpenQL Project
 
 //! Finite groups, their actions on finite sets, and action groupoids.
+use crate::error::within;
 use crate::{
     Error, EvaluationLimits, Result,
     algebra::{rational::Rational, ring::Ring},
@@ -73,8 +74,9 @@ impl FiniteGroup {
 }
 /// n^2, if n^3 is within the work.
 fn cube(n: usize, limits: EvaluationLimits) -> Result<usize> {
-    let work = n.checked_pow(3).filter(|&work| work <= limits.max_work);
-    work.map(|_| n * n).ok_or(Error::EvaluationLimit)
+    let limit = Error::EvaluationLimit;
+    within(n.checked_pow(3), limits.max_work, "max_work", limit)?;
+    Ok(n * n)
 }
 
 /// An action of a finite group G on a finite set X = {0, 1, ...}, and its groupoid X // G: the
@@ -117,11 +119,9 @@ impl FiniteAction {
         limits: EvaluationLimits,
     ) -> Result<Self> {
         let n = group.order();
-        let size = n.checked_mul(points).ok_or(Error::EvaluationLimit)?;
+        let size = n.checked_mul(points).ok_or(Error::EvaluationLimit(None))?;
         let work = size.checked_mul(n);
-        if work.is_none_or(|work| work > limits.max_work) {
-            return Err(Error::EvaluationLimit);
-        }
+        within(work, limits.max_work, "max_work", Error::EvaluationLimit)?;
         if images.len() != size || images.iter().any(|&x| x >= points) {
             return Err(Error::InvalidGroupAction);
         }
@@ -217,7 +217,7 @@ impl FiniteAction {
     /// g |H| + h, and the pair of x and y is the point x |Y| + y.
     pub fn product(&self, other: &Self, limits: EvaluationLimits) -> Result<Self> {
         let (n, m) = (self.group.order(), other.group.order());
-        let order = n.checked_mul(m).ok_or(Error::EvaluationLimit)?;
+        let order = n.checked_mul(m).ok_or(Error::EvaluationLimit(None))?;
         let size = cube(order, limits)?;
         let pair = |k: usize| {
             let (g, h) = (k / order, k % order);
@@ -243,10 +243,10 @@ impl FiniteAction {
         split: impl Fn(usize) -> (usize, usize),
     ) -> Result<Self> {
         let points = self.points.checked_mul(other.points);
-        let points = points.ok_or(Error::EvaluationLimit)?;
+        let points = points.ok_or(Error::EvaluationLimit(None))?;
         let size = points.checked_mul(group.order());
-        let size = size.filter(|&size| size <= limits.max_work);
-        let images = (0..size.ok_or(Error::EvaluationLimit)?).map(|k| {
+        let size = within(size, limits.max_work, "max_work", Error::EvaluationLimit)?;
+        let images = (0..size).map(|k| {
             let ((g, h), pair) = (split(k / points), k % points);
             let (x, y) = (pair / other.points, pair % other.points);
             let (x, y) = (

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Circuit extraction from the outputs, turning phase gadgets into ordinary spiders
 //! by pivots when the frontier reaches them.
@@ -24,7 +24,7 @@ impl Tail {
             return Ok(());
         }
         if self.gates.len() == self.limit {
-            return Err(Error::ProgramLimit);
+            return Err(Error::ProgramLimit(Some("max_gates")));
         }
         self.gates.push(gate);
         Ok(())

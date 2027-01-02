@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{diagram::*, numeric::Complex64, program::ProgramLimits, qasm::*, *};
 #[path = "fixtures/qiskit_matrices.rs"]
 mod fixtures;
@@ -211,7 +211,10 @@ fn instruction_limits_and_vertex_limits_are_separate_and_inclusive() {
         },
         ..QasmLimits::default()
     };
-    assert_eq!(read_qasm2(&source, limits), Err(Error::ProgramLimit));
+    assert_eq!(
+        read_qasm2(&source, limits),
+        Err(Error::ProgramLimit(Some("max_gates")))
+    );
     assert_eq!(
         read_qasm2_diagram(&source, limits, DiagramLimits { max_vertices: 6 })
             .unwrap()
@@ -221,21 +224,27 @@ fn instruction_limits_and_vertex_limits_are_separate_and_inclusive() {
     );
     assert!(matches!(
         read_qasm2_diagram(&source, limits, DiagramLimits { max_vertices: 5 }),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(Some("max_vertices")))
     ));
-    for limits in [
-        QasmLimits {
-            max_bytes: 1,
-            ..QasmLimits::default()
-        },
-        QasmLimits {
-            max_tokens: 1,
-            ..QasmLimits::default()
-        },
+    for (limits, name) in [
+        (
+            QasmLimits {
+                max_bytes: 1,
+                ..QasmLimits::default()
+            },
+            "max_bytes",
+        ),
+        (
+            QasmLimits {
+                max_tokens: 1,
+                ..QasmLimits::default()
+            },
+            "max_tokens",
+        ),
     ] {
         assert!(matches!(
             read_qasm2_diagram(&source, limits, DiagramLimits::default()),
-            Err(Error::QasmLimit)
+            Err(Error::QasmLimit(Some(n))) if n == name
         ));
     }
     let zero = QasmLimits {
@@ -247,12 +256,12 @@ fn instruction_limits_and_vertex_limits_are_separate_and_inclusive() {
     };
     assert!(matches!(
         read_qasm2_diagram(&source, zero, DiagramLimits::default()),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_qubits")))
     ));
     let identity = format!("{HEADER} qreg q[1]; id q[0]; id q[0];");
     assert!(matches!(
         read_qasm2_diagram(&identity, limits, DiagramLimits::default()),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_gates")))
     ));
 }
 #[test]

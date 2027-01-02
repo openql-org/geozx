@@ -8,6 +8,9 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 /// Input and finite-representation failures; never silently approximate. Later releases
 /// can add variants, so a match needs a wildcard arm; `code` names every variant.
+///
+/// The variants for exceeded limits hold the name of the option or argument to raise, such as
+/// `max_work`. None means that no option allows the size. `limit` returns this name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
@@ -17,12 +20,12 @@ pub enum Error {
     /// rotations.
     UnsupportedPhase,
     /// A limit for the size or the work of an evaluation is exceeded.
-    EvaluationLimit,
+    EvaluationLimit(Option<&'static str>),
     /// A limit for the size or the work of a binary rank, or of a search for a rank
     /// decomposition, is exceeded.
-    RankLimit,
+    RankLimit(Option<&'static str>),
     /// A limit of a Clifford-state computation is exceeded.
-    StabilizerLimit,
+    StabilizerLimit(Option<&'static str>),
     /// The operation is not Clifford.
     UnsupportedStabilizerOperation,
     /// The selected measurement outcome has probability zero.
@@ -31,7 +34,7 @@ pub enum Error {
     InvalidStabilizerState,
     /// A limit for the factors, the dimension, or the directions of a cut-rank functional is
     /// exceeded.
-    SpectrumLimit,
+    SpectrumLimit(Option<&'static str>),
     /// An entry of a binary matrix is neither zero nor one.
     InvalidBinaryMatrix,
     /// An adjacency matrix is not that of a simple graph, or a diagram is not a supported pure
@@ -78,9 +81,9 @@ pub enum Error {
     /// A classical register is empty, or a classical register or bit does not exist.
     InvalidClassicalBit,
     /// A limit of a gflow search or check is exceeded.
-    GFlowLimit,
+    GFlowLimit(Option<&'static str>),
     /// A limit of a Pauli-flow or Pauli-web computation is exceeded.
-    PauliFlowLimit,
+    PauliFlowLimit(Option<&'static str>),
     /// A certificate is not a Pauli flow of the diagram.
     InvalidPauliFlow,
     /// The measurement labels do not fit the nodes that are measured.
@@ -92,11 +95,11 @@ pub enum Error {
     /// The diagram has no Pauli flow for its labels.
     NoPauliFlow,
     /// A limit of a coupling graph or of routing is exceeded.
-    RoutingLimit,
+    RoutingLimit(Option<&'static str>),
     /// The coupling graph does not connect the qubits.
     NoRoute,
     /// A limit for qubits, gates, or their optimization is exceeded.
-    ProgramLimit,
+    ProgramLimit(Option<&'static str>),
     /// A gate does not fit the operation, or the parameters of a random program are invalid.
     InvalidProgram,
     /// The operation prepares or projects a qubit, which a gate program cannot express.
@@ -108,10 +111,10 @@ pub enum Error {
     /// Cancellation leaves too few digits of a number.
     NumericalPrecisionLoss,
     /// A limit for the size of a constructed diagram is exceeded.
-    ConstructionLimit,
+    ConstructionLimit(Option<&'static str>),
     /// A limit for the bytes or tokens of OpenQASM, or for the bytes of the command line, is
     /// exceeded.
-    QasmLimit,
+    QasmLimit(Option<&'static str>),
     /// OpenQASM is outside the supported subset, or a program cannot be written in it.
     UnsupportedQasm,
     /// The text is not OpenQASM 2.
@@ -119,13 +122,13 @@ pub enum Error {
     /// The diagram is not graph-like.
     NotGraphLike,
     /// A limit for the size or the work of a simplification is exceeded.
-    GraphLikeLimit,
+    GraphLikeLimit(Option<&'static str>),
     /// A rule does not apply to the selected nodes, or a lemma is not proved.
     InvalidGraphRewrite,
     /// No rule leads to a circuit. The diagram can still be unitary.
     ExtractionStalled,
     /// A limit of an extraction is exceeded.
-    ExtractionLimit,
+    ExtractionLimit(Option<&'static str>),
     /// The diagram has changed since the match was found.
     StaleRewriteMatch,
     /// A rewrite would change the boundary, the space, or the cost in a forbidden way.
@@ -148,9 +151,9 @@ pub enum Error {
     /// The maps are not inverse or do not satisfy the Yang-Baxter equation.
     InvalidYangBaxterOperator,
     /// A limit for a braid, a link, a group, or an invariant is exceeded.
-    TopologyLimit,
+    TopologyLimit(Option<&'static str>),
     /// A limit for the bytes or values of graph JSON is exceeded.
-    InterchangeLimit,
+    InterchangeLimit(Option<&'static str>),
     /// The text is not version 1 of graph JSON.
     InterchangeSyntax { offset: usize },
     /// A temperature or the cooling factor is outside its range.
@@ -184,13 +187,13 @@ impl Error {
         match self {
             Self::ZeroDenominator => "ZeroDenominator",
             Self::UnsupportedPhase => "UnsupportedPhase",
-            Self::EvaluationLimit => "EvaluationLimit",
-            Self::RankLimit => "RankLimit",
-            Self::StabilizerLimit => "StabilizerLimit",
+            Self::EvaluationLimit(_) => "EvaluationLimit",
+            Self::RankLimit(_) => "RankLimit",
+            Self::StabilizerLimit(_) => "StabilizerLimit",
             Self::UnsupportedStabilizerOperation => "UnsupportedStabilizerOperation",
             Self::ImpossibleMeasurement => "ImpossibleMeasurement",
             Self::InvalidStabilizerState => "InvalidStabilizerState",
-            Self::SpectrumLimit => "SpectrumLimit",
+            Self::SpectrumLimit(_) => "SpectrumLimit",
             Self::InvalidBinaryMatrix => "InvalidBinaryMatrix",
             Self::InvalidGraphState => "InvalidGraphState",
             Self::DependentGenerators => "DependentGenerators",
@@ -213,30 +216,30 @@ impl Error {
             Self::InvalidPhase => "InvalidPhase",
             Self::InvalidQubit => "InvalidQubit",
             Self::InvalidClassicalBit => "InvalidClassicalBit",
-            Self::GFlowLimit => "GFlowLimit",
-            Self::PauliFlowLimit => "PauliFlowLimit",
+            Self::GFlowLimit(_) => "GFlowLimit",
+            Self::PauliFlowLimit(_) => "PauliFlowLimit",
             Self::InvalidPauliFlow => "InvalidPauliFlow",
             Self::InvalidMeasurementLabels => "InvalidMeasurementLabels",
             Self::InvalidGFlow => "InvalidGFlow",
             Self::NoGFlow => "NoGFlow",
             Self::NoPauliFlow => "NoPauliFlow",
-            Self::RoutingLimit => "RoutingLimit",
+            Self::RoutingLimit(_) => "RoutingLimit",
             Self::NoRoute => "NoRoute",
-            Self::ProgramLimit => "ProgramLimit",
+            Self::ProgramLimit(_) => "ProgramLimit",
             Self::InvalidProgram => "InvalidProgram",
             Self::UnsupportedProgramOperation => "UnsupportedProgramOperation",
             Self::InvalidPhaseGadget => "InvalidPhaseGadget",
             Self::NumericalOverflow => "NumericalOverflow",
             Self::NumericalPrecisionLoss => "NumericalPrecisionLoss",
-            Self::ConstructionLimit => "ConstructionLimit",
-            Self::QasmLimit => "QasmLimit",
+            Self::ConstructionLimit(_) => "ConstructionLimit",
+            Self::QasmLimit(_) => "QasmLimit",
             Self::UnsupportedQasm => "UnsupportedQasm",
             Self::QasmSyntax { .. } => "QasmSyntax",
             Self::NotGraphLike => "NotGraphLike",
-            Self::GraphLikeLimit => "GraphLikeLimit",
+            Self::GraphLikeLimit(_) => "GraphLikeLimit",
             Self::InvalidGraphRewrite => "InvalidGraphRewrite",
             Self::ExtractionStalled => "ExtractionStalled",
-            Self::ExtractionLimit => "ExtractionLimit",
+            Self::ExtractionLimit(_) => "ExtractionLimit",
             Self::StaleRewriteMatch => "StaleRewriteMatch",
             Self::RewriteInvariantViolation => "RewriteInvariantViolation",
             Self::SemanticMismatch => "SemanticMismatch",
@@ -247,8 +250,8 @@ impl Error {
             Self::InvalidPresentation => "InvalidPresentation",
             Self::InvalidUnit => "InvalidUnit",
             Self::InvalidYangBaxterOperator => "InvalidYangBaxterOperator",
-            Self::TopologyLimit => "TopologyLimit",
-            Self::InterchangeLimit => "InterchangeLimit",
+            Self::TopologyLimit(_) => "TopologyLimit",
+            Self::InterchangeLimit(_) => "InterchangeLimit",
             Self::InterchangeSyntax { .. } => "InterchangeSyntax",
             Self::InvalidAnnealingSettings => "InvalidAnnealingSettings",
             Self::InvalidTensorNetwork => "InvalidTensorNetwork",
@@ -265,6 +268,28 @@ impl Error {
     }
 }
 impl Error {
+    /// The name of the option or argument whose limit is exceeded. None for other errors, and
+    /// for a size that no option allows, because it does not fit its integer type or is above a
+    /// fixed bound.
+    pub fn limit(&self) -> Option<&'static str> {
+        match self {
+            Self::EvaluationLimit(limit)
+            | Self::RankLimit(limit)
+            | Self::StabilizerLimit(limit)
+            | Self::SpectrumLimit(limit)
+            | Self::GFlowLimit(limit)
+            | Self::PauliFlowLimit(limit)
+            | Self::RoutingLimit(limit)
+            | Self::ProgramLimit(limit)
+            | Self::ConstructionLimit(limit)
+            | Self::QasmLimit(limit)
+            | Self::GraphLikeLimit(limit)
+            | Self::ExtractionLimit(limit)
+            | Self::TopologyLimit(limit)
+            | Self::InterchangeLimit(limit) => *limit,
+            _ => None,
+        }
+    }
     /// Line and column, both from one, of a syntax error in the text that was read. Columns
     /// count characters. None for errors without a position.
     pub fn position(&self, source: &str) -> Option<(usize, usize)> {
@@ -283,7 +308,25 @@ impl Error {
 }
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{self:?}")
+        match self.limit() {
+            Some(limit) => write!(f, "{} ({limit})", self.code()),
+            // The code alone stands for a size that no option allows.
+            None => f.write_str(format!("{self:?}").trim_end_matches("(None)")),
+        }
     }
 }
 impl std::error::Error for Error {}
+/// The amount if it is at most `limit`, which is the value of the option `name`. An amount that
+/// overflows its type is None, and no option allows it.
+pub(crate) fn within(
+    amount: Option<usize>,
+    limit: usize,
+    name: &'static str,
+    error: fn(Option<&'static str>) -> Error,
+) -> Result<usize> {
+    let amount = amount.ok_or(error(None))?;
+    if amount > limit {
+        return Err(error(Some(name)));
+    }
+    Ok(amount)
+}

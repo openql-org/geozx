@@ -178,7 +178,7 @@ fn polynomial_limits_and_shapes_are_checked() {
         one.characteristic_polynomial(&tight(16)).unwrap(),
         integers(&[1, -2, 1])
     );
-    let limit = Err(Error::EvaluationLimit);
+    let limit = Err(Error::EvaluationLimit(Some("max_work")));
     assert_eq!(one.characteristic_polynomial(&tight(15)), limit);
     // Three coefficients for every power.
     assert_eq!(one.trace_powers(5, &tight(16)).unwrap(), integers(&[2; 6]));
@@ -420,7 +420,11 @@ fn periodic_sums_extend_the_returns() {
         let result = single.periodic_sum(invalid, h);
         assert_eq!(result, Err(Error::InvalidScale));
     }
-    assert_eq!(single.periodic_sum(1e300, h), Err(Error::EvaluationLimit));
+    // The number of rounds times the two coefficients does not fit the integer type.
+    assert_eq!(
+        single.periodic_sum(1e300, h),
+        Err(Error::EvaluationLimit(None))
+    );
 }
 #[test]
 fn partial_sums_stay_within_their_tail() {

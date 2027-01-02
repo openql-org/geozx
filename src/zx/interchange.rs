@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Versioned JSON interchange for complete graphs, and Graphviz and SVG drawings.
 use crate::{
@@ -267,7 +267,7 @@ pub fn write_svg(graph: &Graph) -> Result<String> {
 /// are errors, and the resulting graph is validated before it is returned.
 pub fn read_graph(source: &str, limits: InterchangeLimits) -> Result<Graph> {
     if source.len() > limits.max_bytes {
-        return Err(Error::InterchangeLimit);
+        return Err(Error::InterchangeLimit(Some("max_bytes")));
     }
     let mut parser = Parser {
         source: source.as_bytes(),
@@ -488,7 +488,10 @@ impl Parser<'_> {
     fn value(&mut self, depth: usize) -> Result<Value> {
         self.space();
         let offset = self.at;
-        self.values = self.values.checked_sub(1).ok_or(Error::InterchangeLimit)?;
+        self.values = self
+            .values
+            .checked_sub(1)
+            .ok_or(Error::InterchangeLimit(Some("max_values")))?;
         // The format nests four levels; deeper input cannot be valid.
         if depth > 4 {
             return Err(self.error());

@@ -56,7 +56,9 @@ fn subtract_multiple(x: C, q: C, y: C) -> Result<C> {
     x.checked_sub(q.checked_mul(y)?)
 }
 fn charge(work: &mut usize, amount: usize) -> Result<()> {
-    *work = work.checked_sub(amount).ok_or(Error::EvaluationLimit)?;
+    *work = work
+        .checked_sub(amount)
+        .ok_or(Error::EvaluationLimit(Some("max_work")))?;
     Ok(())
 }
 /// Position of a nonzero entry of least norm at or after row and column t.
@@ -234,7 +236,7 @@ impl CutPrices {
     /// components, and `max_work` the elimination and the search for prime factors.
     pub fn new(tensor: &Tensor<C>, rows: &[bool], limits: EvaluationLimits) -> Result<Self> {
         if tensor.data().len() > limits.max_entries {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_entries")));
         }
         let mut matrix = flatten(tensor, rows)?;
         let exponents = matrix.iter().flatten().map(|x| x.exponent());

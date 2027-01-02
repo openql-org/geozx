@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 //! The red identity X(0) = wire, derived from each minimal ruleset. Together with the
 //! completeness of the rulesets that contain it, this gives completeness of the minimal
 //! ones. Every derivation is a list of rules and pictures, and only the rules decide.
@@ -679,7 +679,7 @@ fn only_proved_local_equations_become_lemmas() {
     let proof = Derivation::new(&two).unwrap();
     assert_eq!(Lemma::new(proof, &two, WORK), error);
     // Work limits are passed on.
-    let limit = Err(Error::GraphLikeLimit);
+    let limit = Err(Error::GraphLikeLimit(Some("max_work")));
     assert_eq!(Lemma::new(start("s"), &picture("s"), 1), limit);
     // A lemma applies in both directions.
     let lemma = sandwich();

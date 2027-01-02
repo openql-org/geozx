@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 use geozx::*;
 type C = Cyclotomic8;
@@ -309,7 +309,7 @@ fn evaluator_and_matrix_limits_are_explicit() {
                 ..limits()
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_edges")))
     );
     assert_eq!(
         evaluate(
@@ -319,7 +319,7 @@ fn evaluator_and_matrix_limits_are_explicit() {
                 ..limits()
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_entries")))
     );
     assert_eq!(
         evaluate(
@@ -329,11 +329,11 @@ fn evaluator_and_matrix_limits_are_explicit() {
                 ..limits()
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     );
     assert_eq!(
         Matrix::new(usize::MAX, 1, vec![], limits()),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(None))
     );
     assert_eq!(
         Matrix::new(1, 1, vec![], limits()),
@@ -350,7 +350,7 @@ fn evaluator_and_matrix_limits_are_explicit() {
                 ..limits()
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     );
     assert_eq!(
         h.tensor(
@@ -360,7 +360,7 @@ fn evaluator_and_matrix_limits_are_explicit() {
                 ..limits()
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_entries")))
     );
     assert_eq!(
         h.tensor(
@@ -370,7 +370,7 @@ fn evaluator_and_matrix_limits_are_explicit() {
                 ..limits()
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     );
 }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Oriented planar link diagrams in signed planar-diagram notation.
 use super::{Braid, TopologyLimits};
@@ -48,9 +48,7 @@ impl LinkDiagram {
         free_loops: usize,
         limits: &TopologyLimits,
     ) -> Result<Self> {
-        if crossings.len() > limits.max_crossings || free_loops > limits.max_strands {
-            return Err(Error::TopologyLimit);
-        }
+        limits.check(Some(free_loops), Some(crossings.len()))?;
         let arcs = 2 * crossings.len();
         // used[0] marks arcs entering a crossing and used[1] arcs leaving one.
         let mut used = [vec![false; arcs], vec![false; arcs]];

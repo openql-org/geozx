@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact values of closed diagrams as sums of simplified terms.
 use super::{Level, Net, is_clifford};
@@ -43,7 +43,9 @@ impl Net {
         let mut total = C::ZERO;
         let mut stack = vec![self];
         while let Some(mut net) = stack.pop() {
-            *terms = terms.checked_sub(1).ok_or(Error::EvaluationLimit)?;
+            *terms = terms
+                .checked_sub(1)
+                .ok_or(Error::EvaluationLimit(Some("max_terms")))?;
             net.work = work;
             net.simplify(Level::Full, usize::MAX)?;
             // Terms can share no result but do share one budget, including copies.

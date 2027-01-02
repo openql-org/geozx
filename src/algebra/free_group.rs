@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Reduced words in finitely generated free groups.
 use crate::{Error, Result};
@@ -59,22 +59,22 @@ impl FreeWord {
                 .collect(),
         }
     }
-    /// Reduced product; TopologyLimit if it is longer than max_length.
-    pub fn checked_mul(&self, rhs: &Self, max_length: usize) -> Result<Self> {
+    /// Reduced product; TopologyLimit if it is longer than max_word.
+    pub fn checked_mul(&self, rhs: &Self, max_word: usize) -> Result<Self> {
         let mut word = self.clone();
         for &letter in &rhs.letters {
             word.push(letter);
         }
-        if word.letters.len() > max_length {
-            return Err(Error::TopologyLimit);
+        if word.letters.len() > max_word {
+            return Err(Error::TopologyLimit(Some("max_word")));
         }
         Ok(word)
     }
     /// The conjugate self * word * self^-1.
-    pub fn conjugate(&self, word: &Self, max_length: usize) -> Result<Self> {
+    pub fn conjugate(&self, word: &Self, max_word: usize) -> Result<Self> {
         // Intermediate products exceed the reduced result by at most |self|.
-        let slack = max_length.saturating_add(self.letters.len());
+        let slack = max_word.saturating_add(self.letters.len());
         self.checked_mul(word, slack)?
-            .checked_mul(&self.inverse(), max_length)
+            .checked_mul(&self.inverse(), max_word)
     }
 }

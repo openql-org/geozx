@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Scalar-aware graph-like normalization and internal Clifford elimination.
+use crate::error::within;
 use crate::{
     Cyclotomic8 as C, EdgeKind as E, Error, GlobalFactor, Graph, NodeId, NodeKind as N,
     RationalPhase as P, Result, evaluate,
@@ -75,8 +76,11 @@ fn local(graph: &Graph) -> Result<()> {
     Ok(())
 }
 fn check_size(graph: &Graph, limits: GraphLikeLimits) -> Result<()> {
-    if graph.nodes().count() > limits.max_vertices || graph.edges().count() > limits.max_edges {
-        return Err(Error::GraphLikeLimit);
+    for (amount, limit, name) in [
+        (graph.node_count(), limits.max_vertices, "max_vertices"),
+        (graph.edge_count(), limits.max_edges, "max_edges"),
+    ] {
+        within(Some(amount), limit, name, Error::GraphLikeLimit)?;
     }
     Ok(())
 }
@@ -341,7 +345,7 @@ pub fn normalize(
             break;
         };
         if steps == limits.max_steps {
-            return Err(Error::GraphLikeLimit);
+            return Err(Error::GraphLikeLimit(Some("max_steps")));
         }
         action.apply(&mut g)?;
         steps += 1;

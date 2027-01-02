@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::{
     CliError,
     options::{Command, Format, Options},
@@ -58,7 +58,7 @@ fn couplings(
     if !source.is_empty() {
         for edge in source.split(',') {
             if arcs.len() == limits.max_edges {
-                return Err(Error::RoutingLimit.into());
+                return Err(Error::RoutingLimit(Some("max_edges")).into());
             }
             let parts: Vec<_> = edge.split(':').collect();
             if parts.len() != 3 {
@@ -212,7 +212,7 @@ fn read_diagram(source: &str, o: &Options) -> Result<Graph> {
                 .to_diagram(o.max_vertices)?
                 .to_graph(o.max_vertices)?;
             if graph.node_count() > o.max_vertices {
-                return Err(Error::ConstructionLimit);
+                return Err(Error::ConstructionLimit(Some("max_vertices")));
             }
             Ok(graph)
         }

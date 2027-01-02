@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! All invertible Yang-Baxter operators on F_2^2 (x) F_2^2, up to change of basis.
 use super::{LinearContext, LinearMap, YangBaxterOperator};
@@ -67,7 +67,7 @@ fn is_invertible(rows: &Rows) -> bool {
 /// result is always complete.
 pub fn binary_yang_baxter_census(max_candidates: usize) -> Result<BinaryYangBaxterCensus> {
     if max_candidates < 1 << 16 {
-        return Err(Error::EvaluationLimit);
+        return Err(Error::EvaluationLimit(Some("max_candidates")));
     }
     let one = rows(0b1001, 2);
     let mut invertible = 0;

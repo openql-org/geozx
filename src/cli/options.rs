@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::CliError;
 use crate::{Error, generate::RandomProgram, qasm::QasmLimits, simplify::Level};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -287,7 +287,7 @@ pub(super) fn parse(args: &[String]) -> Result<Options, CliError> {
         .as_ref()
         .is_some_and(|c| c.len() > result.qasm.max_bytes)
     {
-        return Err(Error::QasmLimit.into());
+        return Err(Error::QasmLimit(Some("max_bytes")).into());
     }
     Ok(result)
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     Cyclotomic8 as C, RationalPhase as P,
     algebra::ring::{CyclotomicRing, PrimeField, Ring},
@@ -278,7 +278,7 @@ fn malformed_networks_and_budgets_are_rejected() {
     let new = |d: &[usize], n: usize| Tensor::new(d.to_vec(), vec![C::ONE; n]).map(|_| ());
     assert_eq!(new(&[2, 3], 5), shape);
     assert_eq!(new(&[0], 0), shape);
-    assert_eq!(new(&[usize::MAX, 2], 1), Err(Error::EvaluationLimit));
+    assert_eq!(new(&[usize::MAX, 2], 1), Err(Error::EvaluationLimit(None)));
     let (space, sites) = triangle();
     let mut other = space.clone();
     let foreign = other.add_site(Point::new(vec![9., 9.]).unwrap()).unwrap();
@@ -306,9 +306,9 @@ fn malformed_networks_and_budgets_are_rejected() {
         change(&mut limits);
         n.contract(limits).map(|_| ())
     };
-    let limit = Err(Error::EvaluationLimit);
-    assert_eq!(run(|l| l.max_edges = 0), limit);
-    assert_eq!(run(|l| l.max_entries = 5), limit);
+    let limit = |name| Err(Error::EvaluationLimit(name));
+    assert_eq!(run(|l| l.max_edges = 0), limit(Some("max_edges")));
+    assert_eq!(run(|l| l.max_entries = 5), limit(Some("max_entries")));
     let enough = (0..).find(|&max_work| {
         let limits = EvaluationLimits {
             max_work,
@@ -321,7 +321,7 @@ fn malformed_networks_and_budgets_are_rejected() {
     let invalid_cut = result.flattening_rank(&CyclotomicRing, &[true], 100);
     assert_eq!(invalid_cut, Err(Error::InvalidCut));
     let small = result.flattening_rank(&CyclotomicRing, &[true, false], 6);
-    assert_eq!(small, Err(Error::EvaluationLimit));
+    assert_eq!(small, Err(Error::EvaluationLimit(Some("max_work"))));
     let empty = TensorNetwork::new(CyclotomicRing, EuclideanSpace::new(2));
     assert_eq!(empty.contract(limits()).unwrap().data(), [C::ONE]);
     assert_eq!(empty.space().dimension(), 2);
@@ -340,7 +340,7 @@ fn malformed_networks_and_budgets_are_rejected() {
         ..limits()
     };
     let result = TensorNetwork::from_graph(&g, tiny).map(|_| ());
-    assert_eq!(result, Err(Error::EvaluationLimit));
+    assert_eq!(result, Err(Error::EvaluationLimit(Some("max_entries"))));
     // Distances that overflow are errors in costs and are avoided by placement.
     let mut space = EuclideanSpace::new(1);
     let mut site = |x: f64| space.add_site(Point::new(vec![x]).unwrap()).unwrap();

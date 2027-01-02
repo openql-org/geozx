@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::*;
 #[path = "common/circuits.rs"]
 mod circuits;
@@ -55,7 +55,7 @@ fn toffoli_squared_is_exact_identity_at_a_configured_edge_budget() {
     );
     assert_eq!(
         evaluate(&squared, EvaluationLimits::default()),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_edges")))
     );
 }
 #[test]
@@ -112,23 +112,35 @@ fn intermediate_factor_and_reference_enumeration_limits_remain_enforced() {
                 ..EvaluationLimits::default()
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_entries")))
     );
-    for l in [
-        EvaluationLimits {
-            max_edges: 0,
-            ..EvaluationLimits::default()
-        },
-        EvaluationLimits {
-            max_entries: 0,
-            ..EvaluationLimits::default()
-        },
-        EvaluationLimits {
-            max_work: 0,
-            ..EvaluationLimits::default()
-        },
+    for (l, name) in [
+        (
+            EvaluationLimits {
+                max_edges: 0,
+                ..EvaluationLimits::default()
+            },
+            "max_edges",
+        ),
+        (
+            EvaluationLimits {
+                max_entries: 0,
+                ..EvaluationLimits::default()
+            },
+            "max_entries",
+        ),
+        (
+            EvaluationLimits {
+                max_work: 0,
+                ..EvaluationLimits::default()
+            },
+            "max_work",
+        ),
     ] {
-        assert_eq!(evaluate_reference(&g, l), Err(Error::EvaluationLimit));
+        assert_eq!(
+            evaluate_reference(&g, l),
+            Err(Error::EvaluationLimit(Some(name)))
+        );
     }
 }
 
@@ -150,7 +162,7 @@ fn evaluation_edge_and_output_entry_limits_include_the_exact_boundary() {
                     ..limits
                 }
             ),
-            Err(Error::EvaluationLimit)
+            Err(Error::EvaluationLimit(Some("max_edges")))
         );
         assert_eq!(
             evaluate(
@@ -160,7 +172,7 @@ fn evaluation_edge_and_output_entry_limits_include_the_exact_boundary() {
                     ..limits
                 }
             ),
-            Err(Error::EvaluationLimit)
+            Err(Error::EvaluationLimit(Some("max_entries")))
         );
     }
     // Empty graph charges one planning unit and one output-entry unit.
@@ -184,6 +196,6 @@ fn evaluation_edge_and_output_entry_limits_include_the_exact_boundary() {
                 max_edges: 0
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     );
 }

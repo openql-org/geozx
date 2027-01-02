@@ -149,7 +149,10 @@ fn local_error_inputs_are_checked() {
     let flat = Tensor::new(vec![4], t.data().to_vec()).unwrap();
     let sup = LocalNorm::RealSup;
     assert_eq!(error(&t, &flat, sup, limits()), Some(Error::ShapeMismatch));
-    assert_eq!(error(&t, &t, sup, entries(3)), Some(Error::EvaluationLimit));
+    assert_eq!(
+        error(&t, &t, sup, entries(3)),
+        Some(Error::EvaluationLimit(Some("max_entries")))
+    );
     let zero = diagonal(Rational::ZERO, Rational::ZERO);
     let unsupported = Some(Error::UnsupportedCoefficient);
     assert_eq!(error(&zero, &t, sup, limits()), unsupported);
@@ -338,7 +341,7 @@ fn broken_groups_and_actions_are_rejected() {
     assert_eq!(good.stabilizer(3).err(), invalid);
     assert_eq!(good.diagonal(&symmetric(), limits()).err(), invalid);
 
-    let limit = Some(Error::EvaluationLimit);
+    let limit = Some(Error::EvaluationLimit(Some("max_work")));
     assert!(FiniteGroup::cyclic(3, work(27)).is_ok());
     assert_eq!(FiniteGroup::cyclic(3, work(26)).err(), limit);
     let images = vec![0, 1, 2, 1, 0, 2];
@@ -346,7 +349,7 @@ fn broken_groups_and_actions_are_rejected() {
     assert_eq!(FiniteAction::new(two(), 3, images, work(11)).err(), limit);
     assert_eq!(
         FiniteAction::new(two(), usize::MAX, vec![], limits()).err(),
-        limit
+        Some(Error::EvaluationLimit(None))
     );
     assert_eq!(good.product(&good, work(63)).err(), limit);
     assert_eq!(good.diagonal(&good, work(17)).err(), limit);
@@ -453,7 +456,7 @@ fn frobenius_in_the_galois_action_gives_the_places() {
     let field = AbelianField::new(5, &[], 5).unwrap();
     assert_eq!(
         field.galois_action(work(63)).err(),
-        Some(Error::EvaluationLimit)
+        Some(Error::EvaluationLimit(Some("max_work")))
     );
 }
 
@@ -487,16 +490,22 @@ fn rational_matrices_solve_their_systems() {
     assert_eq!(a.inverse(limits()).err(), shape);
     let singular = matrix(2, 2, &[1, 2, 2, 4]);
     assert_eq!(singular.inverse(limits()), Err(Error::InvalidUnit));
-    let limit = Err(Error::EvaluationLimit);
+    let limit = Err(Error::EvaluationLimit(Some("max_work")));
     assert_eq!(a.rank(work(12)), Ok(2));
     assert_eq!(a.rank(work(11)), limit);
-    assert_eq!(a.rank(entries(5)), limit);
+    assert_eq!(
+        a.rank(entries(5)),
+        Err(Error::EvaluationLimit(Some("max_entries")))
+    );
     assert!(one.multiply(&one, work(8)).is_ok());
     assert_eq!(
         one.multiply(&one, work(7)).err(),
-        Some(Error::EvaluationLimit)
+        Some(Error::EvaluationLimit(Some("max_work")))
     );
-    assert_eq!(matrix(0, 3, &[]).rank(entries(2)), limit);
+    assert_eq!(
+        matrix(0, 3, &[]).rank(entries(2)),
+        Err(Error::EvaluationLimit(Some("max_entries")))
+    );
 }
 /// All principal minors are nonnegative.
 fn is_semidefinite(a: &[i128], n: usize) -> bool {
@@ -536,7 +545,7 @@ fn semidefinite_forms_are_certified() {
     assert_eq!(form.pairing(&integers(&[1, 2]), &integers(&[1])), shape);
     assert_eq!(
         GramForm::standard(3, work(26)).err(),
-        Some(Error::EvaluationLimit)
+        Some(Error::EvaluationLimit(Some("max_work")))
     );
     // All symmetric matrices of size three with entries from -1 to 2, by principal minors.
     let mut counts = [0; 2];
@@ -727,7 +736,7 @@ fn circle_spectra_have_the_worked_values() {
     }
     assert!(CircleSpectrum::new(1., &[phase(0, 1)], 1, entries(3)).is_ok());
     let limit = CircleSpectrum::new(1., &[phase(0, 1)], 1, entries(2));
-    assert_eq!(limit, Err(Error::EvaluationLimit));
+    assert_eq!(limit, Err(Error::EvaluationLimit(Some("max_entries"))));
     let tiny = CircleSpectrum::new(1e-320, &[phase(1, 1)], 0, limits());
     assert_eq!(tiny, Err(Error::NumericalOverflow));
 }

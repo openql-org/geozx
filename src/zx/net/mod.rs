@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Mutable simplification engine shared by reduction, extraction, and decomposition.
 //!
@@ -153,7 +153,10 @@ impl Net {
         Ok(net)
     }
     fn charge(&mut self, cost: usize) -> Result<()> {
-        self.work = self.work.checked_sub(cost).ok_or(Error::GraphLikeLimit)?;
+        self.work = self
+            .work
+            .checked_sub(cost)
+            .ok_or(Error::GraphLikeLimit(Some("max_work")))?;
         Ok(())
     }
     pub fn work_left(&self) -> usize {
@@ -288,16 +291,16 @@ impl Net {
             }
         }
         let mut boundaries = vec![];
+        let mut kept = BTreeSet::new();
         for end in &self.ends {
             let boundary = graph.add_node(NodeKind::Boundary, site, None)?;
             let mut last = ids[&end.spider];
-            // Every boundary needs its own spider and a plain edge.
-            let shared = self.attached[end.spider].len() > 1;
-            for _ in 0..if end.hadamard {
-                1
-            } else {
-                2 * usize::from(shared)
-            } {
+            // Every boundary needs its own spider and a plain edge. The first plain one stays.
+            let fresh = match end.hadamard {
+                true => 1,
+                false => 2 * usize::from(!kept.insert(end.spider)),
+            };
+            for _ in 0..fresh {
                 let fresh = graph.add_node(NodeKind::ZSpider, site, Some(P::ZERO))?;
                 graph.add_edge(last, fresh, EdgeKind::Hadamard)?;
                 last = fresh;

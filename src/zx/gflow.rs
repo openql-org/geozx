@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Focused XY generalized flow with a separately checked certificate.
 use crate::open_graph::OpenGraph;
@@ -40,7 +40,10 @@ fn xor_set(set: &mut BTreeSet<NodeId>, other: &BTreeSet<NodeId>) {
 struct Work(usize);
 impl Work {
     fn charge(&mut self, n: usize) -> Result<()> {
-        self.0 = self.0.checked_sub(n).ok_or(Error::GFlowLimit)?;
+        self.0 = self
+            .0
+            .checked_sub(n)
+            .ok_or(Error::GFlowLimit(Some("max_work")))?;
         Ok(())
     }
 }
@@ -67,8 +70,9 @@ fn unit_solutions(
     let width = columns
         .len()
         .checked_add(rows.len())
-        .ok_or(Error::GFlowLimit)?;
-    work.charge(rows.len().checked_mul(width).ok_or(Error::GFlowLimit)?)?;
+        .ok_or(Error::GFlowLimit(None))?;
+    let cells = rows.len().checked_mul(width);
+    work.charge(cells.ok_or(Error::GFlowLimit(None))?)?;
     let mut matrix: Vec<Vec<bool>> = rows
         .iter()
         .enumerate()

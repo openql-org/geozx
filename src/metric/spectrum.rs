@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Geometric cut-rank evaluation for explicit nonzero graph and CSS support states.
 use crate::binary::{BinaryMatrix, RankLimits};
+use crate::error::within;
 use crate::{Error, EuclideanSpace, Result, SiteId, random::Random};
 use std::f64::consts::{PI, TAU};
 
@@ -249,17 +250,18 @@ impl PlacedState {
         &self.sites
     }
     fn check_budget(&self, directions: usize, limits: SpectrumLimits) -> Result<()> {
-        if self.sites.len() > limits.max_factors
-            || self.space.dimension() > limits.max_dimension
-            || directions > limits.max_directions
-        {
-            return Err(Error::SpectrumLimit);
-        }
-        if directions
-            .checked_mul(self.sites.len().saturating_sub(1))
-            .is_none_or(|cuts| cuts > limits.max_cut_evaluations)
-        {
-            return Err(Error::SpectrumLimit);
+        let cuts = directions.checked_mul(self.sites.len().saturating_sub(1));
+        for (amount, limit, name) in [
+            (Some(self.sites.len()), limits.max_factors, "max_factors"),
+            (
+                Some(self.space.dimension()),
+                limits.max_dimension,
+                "max_dimension",
+            ),
+            (Some(directions), limits.max_directions, "max_directions"),
+            (cuts, limits.max_cut_evaluations, "max_cut_evaluations"),
+        ] {
+            within(amount, limit, name, Error::SpectrumLimit)?;
         }
         Ok(())
     }
@@ -343,9 +345,9 @@ impl PlacedState {
         if coarse == 0 {
             return Err(Error::InvalidIntegrationSettings);
         }
-        let fine = coarse.checked_mul(2).ok_or(Error::SpectrumLimit)?;
+        let fine = coarse.checked_mul(2).ok_or(Error::SpectrumLimit(None))?;
         self.check_budget(
-            coarse.checked_add(fine).ok_or(Error::SpectrumLimit)?,
+            coarse.checked_add(fine).ok_or(Error::SpectrumLimit(None))?,
             options.limits,
         )?;
         let grid = |count: usize| -> Result<f64> {

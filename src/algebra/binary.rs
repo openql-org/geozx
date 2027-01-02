@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Independent bounded linear algebra over GF(2) for explicit quantum-state models.
+use crate::error::within;
 use crate::{Error, Result};
 
 #[derive(Debug, Clone, Copy)]
@@ -26,11 +27,8 @@ pub struct BinaryMatrix {
     data: Vec<u8>,
 }
 fn entry_count(rows: usize, columns: usize, limits: RankLimits) -> Result<usize> {
-    let count = rows.checked_mul(columns).ok_or(Error::RankLimit)?;
-    if count > limits.max_entries {
-        return Err(Error::RankLimit);
-    }
-    Ok(count)
+    let count = rows.checked_mul(columns);
+    within(count, limits.max_entries, "max_entries", Error::RankLimit)
 }
 impl BinaryMatrix {
     pub fn new(rows: usize, columns: usize, data: Vec<u8>, limits: RankLimits) -> Result<Self> {
@@ -67,12 +65,8 @@ impl BinaryMatrix {
         if count == 0 {
             return Ok(0);
         }
-        if count
-            .checked_mul(self.rows.min(self.columns))
-            .is_none_or(|work| work > limits.max_work)
-        {
-            return Err(Error::RankLimit);
-        }
+        let work = count.checked_mul(self.rows.min(self.columns));
+        within(work, limits.max_work, "max_work", Error::RankLimit)?;
         let mut data = self.data.clone();
         let mut rank = 0;
         for column in 0..self.columns {

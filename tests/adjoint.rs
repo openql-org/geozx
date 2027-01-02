@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::*;
 
 #[test]
@@ -35,17 +35,23 @@ fn rectangular_matrix_conjugate_transpose_and_limits() {
             .collect::<Vec<_>>()
     );
     assert_eq!(a.adjoint(limits).unwrap(), m);
-    for limits in [
-        EvaluationLimits {
-            max_entries: 3,
-            ..limits
-        },
-        EvaluationLimits {
-            max_work: 3,
-            ..limits
-        },
+    for (limits, name) in [
+        (
+            EvaluationLimits {
+                max_entries: 3,
+                ..limits
+            },
+            "max_entries",
+        ),
+        (
+            EvaluationLimits {
+                max_work: 3,
+                ..limits
+            },
+            "max_work",
+        ),
     ] {
-        assert_eq!(m.adjoint(limits), Err(Error::EvaluationLimit));
+        assert_eq!(m.adjoint(limits), Err(Error::EvaluationLimit(Some(name))));
     }
     let bad = Matrix::new(
         0,

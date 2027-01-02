@@ -70,7 +70,7 @@ pub fn relative_error(
         return Err(Error::ShapeMismatch);
     }
     if tensor.data().len() > limits.max_entries {
-        return Err(Error::EvaluationLimit);
+        return Err(Error::EvaluationLimit(Some("max_entries")));
     }
     let size = norm.power(tensor.data().iter().map(|&x| Ok(x)))?;
     if size == Rational::ZERO {

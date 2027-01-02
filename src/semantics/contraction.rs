@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact variable elimination with local equality constraints and explicit resource budgets.
 use crate::disjoint_set::Union;
@@ -59,15 +59,19 @@ impl Budget {
         self.remaining = self
             .remaining
             .checked_sub(work)
-            .ok_or(Error::EvaluationLimit)?;
+            .ok_or(Error::EvaluationLimit(Some("max_work")))?;
         Ok(())
     }
     fn size(&self, bits: usize) -> Result<usize> {
         let size = 1usize
-            .checked_shl(u32::try_from(bits).map_err(|_| Error::EvaluationLimit)?)
-            .ok_or(Error::EvaluationLimit)?;
+            .checked_shl(
+                u32::try_from(bits)
+                    .ok()
+                    .ok_or(Error::EvaluationLimit(None))?,
+            )
+            .ok_or(Error::EvaluationLimit(None))?;
         if size > self.max_entries {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_entries")));
         }
         Ok(size)
     }
@@ -102,7 +106,7 @@ fn instantiate<C: Coefficient>(
     let size = budget.size(scope.len())?;
     budget.charge(
         size.checked_mul(template.legs.len() + 1)
-            .ok_or(Error::EvaluationLimit)?,
+            .ok_or(Error::EvaluationLimit(None))?,
     )?;
     let mut data = Vec::with_capacity(size);
     for assignment in 0..size {
@@ -169,7 +173,7 @@ fn eliminate<C: Coefficient>(
     budget.charge(
         size.checked_mul(2)
             .and_then(|n| n.checked_mul(bucket.len().max(1)))
-            .ok_or(Error::EvaluationLimit)?,
+            .ok_or(Error::EvaluationLimit(None))?,
     )?;
     let mut data = vec![C::ZERO; size];
     for (assignment, entry) in data.iter_mut().enumerate() {
@@ -238,7 +242,7 @@ pub(crate) fn evaluate_coeff<C: Coefficient>(
     graph.validate()?;
     let edge_count = graph.edges().count();
     if edge_count > limits.max_edges {
-        return Err(Error::EvaluationLimit);
+        return Err(Error::EvaluationLimit(Some("max_edges")));
     }
     let mut budget = Budget {
         remaining: limits.max_work,
@@ -250,15 +254,17 @@ pub(crate) fn evaluate_coeff<C: Coefficient>(
             .count()
             .checked_add(edge_count)
             .and_then(|n| n.checked_add(1))
-            .ok_or(Error::EvaluationLimit)?,
+            .ok_or(Error::EvaluationLimit(None))?,
     )?;
     let boundary_count = graph
         .inputs()
         .len()
         .checked_add(graph.outputs().len())
-        .ok_or(Error::EvaluationLimit)?;
+        .ok_or(Error::EvaluationLimit(None))?;
     let count = budget.size(boundary_count)?;
-    let ports = edge_count.checked_mul(2).ok_or(Error::EvaluationLimit)?;
+    let ports = edge_count
+        .checked_mul(2)
+        .ok_or(Error::EvaluationLimit(None))?;
     let mut union = Union::new(ports);
     let mut legs: BTreeMap<_, Vec<usize>> = graph.nodes().map(|(id, _)| (id, vec![])).collect();
     let mut hadamards = vec![];

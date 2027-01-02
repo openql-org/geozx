@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Pauli webs: stabilizers and detecting regions of ZX diagrams, and propagation of
 //! Pauli errors, with exact signs and without evaluating tensors.
@@ -108,7 +108,9 @@ fn eliminate(rows: &mut [Row], columns: usize, work: &mut usize) -> Result<Vec<u
         rows.swap(rank, pivot);
         let source = rows[rank].clone();
         let cost = rows.len().saturating_mul(source.len());
-        *work = work.checked_sub(cost).ok_or(Error::PauliFlowLimit)?;
+        *work = work
+            .checked_sub(cost)
+            .ok_or(Error::PauliFlowLimit(Some("max_work")))?;
         for (r, row) in rows.iter_mut().enumerate() {
             if r != rank && bit(row, column) {
                 for (word, other) in row.iter_mut().zip(&source) {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Accessors, diagnostics, extreme values, and stale references of the basic types.
 use geozx::rewrite::*;
@@ -182,11 +182,11 @@ fn matrix_arithmetic_failures_do_not_modify_inputs() {
                 ..limits
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_entries")))
     );
     assert_eq!(
         Matrix::new(usize::BITS as usize, 0, vec![], limits),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(None))
     );
 }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::{RoutingOptions, RoutingReport, WeightedCouplingMap, route::Builder};
 use crate::{Error, Result, circuit::Gate, program::Program};
 use std::{cmp::Reverse, collections::BinaryHeap};
@@ -64,7 +64,7 @@ fn path(
     multiplier: u128,
 ) -> Result<Vec<usize>> {
     let n = map.map.qubits();
-    builder.charge(n.checked_mul(2).ok_or(Error::RoutingLimit)?)?;
+    builder.charge(n.checked_mul(2).ok_or(Error::RoutingLimit(None))?)?;
     let mut distance = vec![u128::MAX; n];
     let mut next = vec![usize::MAX; n];
     let mut queue = BinaryHeap::new();
@@ -116,13 +116,9 @@ pub fn route_weighted(
     if n != map.map.qubits() {
         return Err(Error::ShapeMismatch);
     }
-    if n > options.routing.limits.max_qubits
-        || program.gates().len() > options.routing.limits.max_gates
-    {
-        return Err(Error::ProgramLimit);
-    }
+    options.routing.limits.check(n, program.gates().len())?;
     let mut builder = Builder::new(options.routing);
-    builder.charge(n.checked_mul(2).ok_or(Error::RoutingLimit)?)?;
+    builder.charge(n.checked_mul(2).ok_or(Error::RoutingLimit(None))?)?;
     let mut logical: Vec<_> = (0..n).collect();
     let mut physical = logical.clone();
     let mut history = vec![];

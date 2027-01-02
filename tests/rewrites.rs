@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 #[path = "common/random.rs"]
 mod random;
@@ -410,7 +410,7 @@ fn unsupported_phase_budget_and_overflow_fail_atomically() {
                 ..EvaluationLimits::default()
             })
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     );
     assert_eq!(g, before);
     let a = RationalPhase::new(1, i128::MAX / 2).unwrap();

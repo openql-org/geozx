@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Unplaced gate programs; placement is explicit when converting to a graph.
+use crate::error::within;
 use crate::{Cyclotomic8, Error, EuclideanSpace, Graph, Result, circuit::Gate};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProgramLimits {
     pub max_qubits: usize,
     pub max_gates: usize,
+}
+impl ProgramLimits {
+    pub(crate) fn check(&self, qubits: usize, gates: usize) -> Result<()> {
+        let limit = Error::ProgramLimit;
+        within(Some(qubits), self.max_qubits, "max_qubits", limit)?;
+        within(Some(gates), self.max_gates, "max_gates", limit)?;
+        Ok(())
+    }
 }
 impl Default for ProgramLimits {
     fn default() -> Self {
@@ -48,9 +57,7 @@ impl Program {
     }
 
     pub fn new(qubits: usize, gates: Vec<Gate>, limits: ProgramLimits) -> Result<Self> {
-        if qubits > limits.max_qubits || gates.len() > limits.max_gates {
-            return Err(Error::ProgramLimit);
-        }
+        limits.check(qubits, gates.len())?;
         let space = EuclideanSpace::new(0);
         let sites = vec![space.standard_site().unwrap(); qubits];
         for &gate in &gates {
@@ -117,9 +124,7 @@ impl Program {
     }
     /// Reverse gate order and conjugate the full scalar; this is not scalar inversion.
     pub fn adjoint(&self, limits: ProgramLimits) -> Result<Self> {
-        if self.qubits > limits.max_qubits || self.gates.len() > limits.max_gates {
-            return Err(Error::ProgramLimit);
-        }
+        limits.check(self.qubits, self.gates.len())?;
         let scalar = self.scalar.conjugate()?;
         let gates = self
             .gates
@@ -138,10 +143,8 @@ impl Program {
             .gates
             .len()
             .checked_add(rhs.gates.len())
-            .ok_or(Error::ProgramLimit)?;
-        if qubits > limits.max_qubits || count > limits.max_gates {
-            return Err(Error::ProgramLimit);
-        }
+            .ok_or(Error::ProgramLimit(None))?;
+        limits.check(qubits, count)?;
         Ok(count)
     }
     /// Apply rhs first, then self. Logical widths must agree.
@@ -167,7 +170,7 @@ impl Program {
         let qubits = self
             .qubits
             .checked_add(rhs.qubits)
-            .ok_or(Error::ProgramLimit)?;
+            .ok_or(Error::ProgramLimit(None))?;
         let count = self.combined_capacity(rhs, qubits, limits)?;
         let (scalar, factor) = self
             .factor

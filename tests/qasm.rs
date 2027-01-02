@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{circuit::Gate, program::*, qasm::*, *};
 const HEADER: &str = "OPENQASM 2.0; include \"qelib1.inc\";";
 #[test]
@@ -170,17 +170,26 @@ fn unsupported_semantics_and_invalid_syntax_are_never_silently_accepted() {
 #[test]
 fn limits_and_unrepresentable_global_scalars_are_explicit() {
     let source = format!("{HEADER} qreg q[2]; swap q[0],q[1];");
-    for limits in [
-        QasmLimits {
-            max_bytes: 0,
-            ..QasmLimits::default()
-        },
-        QasmLimits {
-            max_tokens: 0,
-            ..QasmLimits::default()
-        },
+    for (limits, name) in [
+        (
+            QasmLimits {
+                max_bytes: 0,
+                ..QasmLimits::default()
+            },
+            "max_bytes",
+        ),
+        (
+            QasmLimits {
+                max_tokens: 0,
+                ..QasmLimits::default()
+            },
+            "max_tokens",
+        ),
     ] {
-        assert_eq!(read_qasm2(&source, limits), Err(Error::QasmLimit));
+        assert_eq!(
+            read_qasm2(&source, limits),
+            Err(Error::QasmLimit(Some(name)))
+        );
     }
     assert_eq!(
         read_qasm2(
@@ -193,7 +202,7 @@ fn limits_and_unrepresentable_global_scalars_are_explicit() {
                 ..QasmLimits::default()
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_qubits")))
     );
     assert_eq!(
         read_qasm2(
@@ -206,30 +215,45 @@ fn limits_and_unrepresentable_global_scalars_are_explicit() {
                 ..QasmLimits::default()
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_gates")))
     );
     let mut program = read_qasm2(&source, QasmLimits::default()).unwrap();
-    for limits in [
-        QasmLimits {
-            max_bytes: 0,
-            ..QasmLimits::default()
-        },
-        QasmLimits {
-            max_tokens: 0,
-            ..QasmLimits::default()
-        },
+    for (limits, name) in [
+        (
+            QasmLimits {
+                max_bytes: 0,
+                ..QasmLimits::default()
+            },
+            "max_bytes",
+        ),
+        (
+            QasmLimits {
+                max_tokens: 0,
+                ..QasmLimits::default()
+            },
+            "max_tokens",
+        ),
     ] {
-        assert_eq!(write_qasm2(&program, limits), Err(Error::QasmLimit));
+        assert_eq!(
+            write_qasm2(&program, limits),
+            Err(Error::QasmLimit(Some(name)))
+        );
     }
-    for program_limits in [
-        ProgramLimits {
-            max_qubits: 1,
-            max_gates: 3,
-        },
-        ProgramLimits {
-            max_qubits: 2,
-            max_gates: 2,
-        },
+    for (program_limits, name) in [
+        (
+            ProgramLimits {
+                max_qubits: 1,
+                max_gates: 3,
+            },
+            "max_qubits",
+        ),
+        (
+            ProgramLimits {
+                max_qubits: 2,
+                max_gates: 2,
+            },
+            "max_gates",
+        ),
     ] {
         assert_eq!(
             write_qasm2(
@@ -239,7 +263,7 @@ fn limits_and_unrepresentable_global_scalars_are_explicit() {
                     ..QasmLimits::default()
                 }
             ),
-            Err(Error::ProgramLimit)
+            Err(Error::ProgramLimit(Some(name)))
         );
     }
     program.multiply_scalar(Cyclotomic8::omega(1)).unwrap();
@@ -272,7 +296,7 @@ fn expanded_gates_and_output_declarations_obey_inclusive_limits() {
                     ..QasmLimits::default()
                 }
             ),
-            Err(Error::ProgramLimit)
+            Err(Error::ProgramLimit(Some("max_gates")))
         );
     }
     let p = Program::new(1, vec![], ProgramLimits::default()).unwrap();
@@ -285,7 +309,7 @@ fn expanded_gates_and_output_declarations_obey_inclusive_limits() {
                 ..QasmLimits::default()
             }
         ),
-        Err(Error::QasmLimit)
+        Err(Error::QasmLimit(Some("max_bytes")))
     );
     let full = write_qasm2(&p, QasmLimits::default()).unwrap();
     assert_eq!(
@@ -307,7 +331,7 @@ fn expanded_gates_and_output_declarations_obey_inclusive_limits() {
                 ..QasmLimits::default()
             }
         ),
-        Err(Error::QasmLimit)
+        Err(Error::QasmLimit(Some("max_bytes")))
     );
 }
 
@@ -481,17 +505,17 @@ fn definition_expansion_is_bounded() {
     let limits = QasmLimits::default();
     assert_eq!(
         read(&(body + "qreg q[1]; g59 q;"), limits),
-        Err(Error::QasmLimit)
+        Err(Error::QasmLimit(Some("max_tokens")))
     );
     let mut body = String::from("gate g0 a {} ");
     for k in 1..300 {
         body += &format!("gate g{k} a {{ g{} a; }} ", k - 1);
     }
     let deep = body.clone() + "qreg q[1]; g299 q;";
-    assert_eq!(read(&deep, limits), Err(Error::QasmLimit));
+    assert_eq!(read(&deep, limits), Err(Error::QasmLimit(None)));
     assert!(read(&(body + "qreg q[1]; g256 q;"), limits).is_ok());
     let nested = format!("qreg q[1]; u1({}pi{}) q;", "(".repeat(65), ")".repeat(65));
-    assert_eq!(read(&nested, limits), Err(Error::QasmLimit));
+    assert_eq!(read(&nested, limits), Err(Error::QasmLimit(None)));
     let duplicate = "gate g a,b { cx a,b; } qreg q[2]; g q[0],q[0];";
     assert_eq!(read(duplicate, limits), Err(Error::InvalidQubit));
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact parity-phase gadgets and CNOT/Z-phase block optimization.
 use crate::{
@@ -174,7 +174,7 @@ struct Sink {
 impl Sink {
     fn push(&mut self, gate: Gate) -> Result<()> {
         if self.gates.len() == self.limit {
-            return Err(Error::ProgramLimit);
+            return Err(Error::ProgramLimit(Some("max_gates")));
         }
         self.gates.push(gate);
         Ok(())
@@ -183,7 +183,10 @@ impl Sink {
 struct Work(usize);
 impl Work {
     fn charge(&mut self, n: usize) -> Result<()> {
-        self.0 = self.0.checked_sub(n).ok_or(Error::ProgramLimit)?;
+        self.0 = self
+            .0
+            .checked_sub(n)
+            .ok_or(Error::ProgramLimit(Some("max_work")))?;
         Ok(())
     }
 }
@@ -203,7 +206,11 @@ fn xor_row(rows: &mut [Vec<bool>], control: usize, target: usize, work: &mut Wor
 }
 // None means candidate storage is exhausted; work/arithmetic failures remain errors.
 fn block(qubits: usize, gates: &[Gate], sink: &mut Sink, work: &mut Work) -> Result<Option<usize>> {
-    work.charge(qubits.checked_mul(qubits).ok_or(Error::ProgramLimit)?)?;
+    work.charge(
+        qubits
+            .checked_mul(qubits)
+            .ok_or(Error::ProgramLimit(None))?,
+    )?;
     let mut rows: Vec<Vec<bool>> = (0..qubits)
         .map(|r| (0..qubits).map(|c| r == c).collect())
         .collect();
@@ -288,11 +295,9 @@ pub fn optimize_phase_blocks(
     program: &Program,
     options: PhaseOptimizationOptions,
 ) -> Result<PhaseOptimizationReport> {
-    if program.qubits() > options.limits.max_qubits
-        || program.gates().len() > options.limits.max_gates
-    {
-        return Err(Error::ProgramLimit);
-    }
+    options
+        .limits
+        .check(program.qubits(), program.gates().len())?;
     let mut sink = Sink {
         gates: vec![],
         limit: options.limits.max_gates,

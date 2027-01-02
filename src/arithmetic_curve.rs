@@ -130,7 +130,7 @@ impl AbelianField {
     /// `max_modulus` is an evaluation limit.
     pub fn new(modulus: u32, fixing: &[u32], max_modulus: u32) -> Result<Self> {
         if modulus > max_modulus {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_modulus")));
         }
         if modulus == 0 || fixing.iter().any(|&g| gcd(g, modulus) != 1) {
             return Err(Error::InvalidNumberField);
@@ -268,7 +268,7 @@ impl AbelianField {
         let mut charge = |amount: u32| -> Result<()> {
             work = work
                 .checked_sub(amount as usize)
-                .ok_or(Error::EvaluationLimit)?;
+                .ok_or(Error::EvaluationLimit(Some("max_work")))?;
             Ok(())
         };
         charge(bound)?;
@@ -297,10 +297,12 @@ impl AbelianField {
     /// of its components, which is the degree of the intersection of L and E, and the
     /// compositum LE that gives every component.
     pub fn fiber_product(&self, other: &Self, max_modulus: u32) -> Result<(usize, Self)> {
-        let modulus = (self.modulus / gcd(self.modulus, other.modulus))
-            .checked_mul(other.modulus)
-            .filter(|&n| n <= max_modulus)
-            .ok_or(Error::EvaluationLimit)?;
+        let modulus = self.modulus / gcd(self.modulus, other.modulus);
+        let modulus = modulus.checked_mul(other.modulus);
+        let modulus = modulus.ok_or(Error::EvaluationLimit(None))?;
+        if modulus > max_modulus {
+            return Err(Error::EvaluationLimit(Some("max_modulus")));
+        }
         let fixes = |field: &Self, x: u32| field.sheets[0].contains(&(x % field.modulus));
         let units = (0..modulus).filter(|&x| gcd(x, modulus) == 1);
         let subgroup: Vec<_> = units

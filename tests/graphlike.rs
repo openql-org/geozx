@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{graphlike::*, rewrite::Verification, *};
 fn exact() -> Verification {
     Verification::Exact(EvaluationLimits {
@@ -182,7 +182,7 @@ fn rejected_forms_limits_and_atomic_errors() {
             },
             exact()
         ),
-        Err(Error::GraphLikeLimit)
+        Err(Error::GraphLikeLimit(Some("max_steps")))
     );
     assert_eq!(
         normalize(
@@ -193,7 +193,7 @@ fn rejected_forms_limits_and_atomic_errors() {
             },
             exact()
         ),
-        Err(Error::GraphLikeLimit)
+        Err(Error::GraphLikeLimit(Some("max_vertices")))
     );
     g.add_edge(z, x, EdgeKind::Transport).unwrap();
     assert_eq!(
@@ -291,7 +291,10 @@ fn overflow_and_verification_failures_are_atomic() {
         max_work: 0,
         ..EvaluationLimits::default()
     });
-    assert_eq!(gl.local_complement(a, tiny), Err(Error::EvaluationLimit));
+    assert_eq!(
+        gl.local_complement(a, tiny),
+        Err(Error::EvaluationLimit(Some("max_work")))
+    );
     assert_eq!(gl, before);
 }
 

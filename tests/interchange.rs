@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{interchange::*, *};
 
 fn sample() -> Graph {
@@ -149,12 +149,18 @@ fn malformed_documents_and_budgets_are_rejected() {
         max_bytes: text.len() - 1,
         ..limits
     };
-    assert_eq!(read_graph(&text, small), Err(Error::InterchangeLimit));
+    assert_eq!(
+        read_graph(&text, small),
+        Err(Error::InterchangeLimit(Some("max_bytes")))
+    );
     let few = InterchangeLimits {
         max_values: 20,
         ..limits
     };
-    assert_eq!(read_graph(&text, few), Err(Error::InterchangeLimit));
+    assert_eq!(
+        read_graph(&text, few),
+        Err(Error::InterchangeLimit(Some("max_values")))
+    );
 }
 #[test]
 fn drawings_contain_every_node_and_edge() {

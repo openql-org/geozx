@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact pure stabilizer density states; global ket phase is outside this domain.
+use crate::error::within;
 use crate::{Cyclotomic8, Error, Result, circuit::Gate, program::Program};
 
 use crate::pauli::PauliRow as Row;
@@ -70,9 +71,8 @@ pub struct StabilizerState {
 }
 impl StabilizerState {
     fn charge(&self, work: Option<usize>) -> Result<()> {
-        if work.is_none_or(|w| w > self.limits.max_work) {
-            return Err(Error::StabilizerLimit);
-        }
+        let limit = self.limits.max_work;
+        within(work, limit, "max_work", Error::StabilizerLimit)?;
         Ok(())
     }
     fn gate_work(n: usize) -> Option<usize> {
@@ -90,7 +90,7 @@ impl StabilizerState {
             limits,
         };
         if qubits > limits.max_qubits {
-            return Err(Error::StabilizerLimit);
+            return Err(Error::StabilizerLimit(Some("max_qubits")));
         }
         state.charge(qubits.checked_mul(qubits).and_then(|v| v.checked_mul(4)))?;
         let mut rows = vec![];
@@ -294,7 +294,7 @@ pub fn equivalent_clifford_programs_up_to_global_phase(
     }
     let n = left.qubits();
     if n > limits.max_qubits {
-        return Err(Error::StabilizerLimit);
+        return Err(Error::StabilizerLimit(Some("max_qubits")));
     }
     let work = n
         .checked_mul(n)
@@ -310,9 +310,7 @@ pub fn equivalent_clifford_programs_up_to_global_phase(
                         .and_then(|w| w.checked_add(storage))
                 })
         });
-    if work.is_none_or(|w| w > limits.max_work) {
-        return Err(Error::StabilizerLimit);
-    }
+    within(work, limits.max_work, "max_work", Error::StabilizerLimit)?;
     let normalized = |program: &Program| -> Result<Program> {
         let coefficient = crate::GlobalFactor {
             sqrt2_power: program.factor().sqrt2_power,

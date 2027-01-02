@@ -18,8 +18,9 @@ Three principles explain most of the structure:
 - **Exact by default.** Scalars, phases, and global factors are never dropped. An unsupported
   or too large computation is a typed error. Floating-point results have their own functions
   and are labelled as estimates.
-- **Bounded and atomic.** Searches and evaluations take explicit limits. A failed operation
-  leaves its input unchanged and returns no partial result.
+- **Bounded and atomic.** Searches and evaluations take explicit limits. The error for an
+  exceeded limit holds the name of the option to raise, which `Error::limit` returns. A failed
+  operation leaves its input unchanged and returns no partial result.
 
 ## Layers
 

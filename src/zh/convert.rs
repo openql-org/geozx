@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Conversion between ZX and ZH diagrams, and shared labels.
 use super::{ZhDiagram, ZhKind, ZhNodeId};
+use crate::error::within;
 use crate::{
     Cyclotomic8 as C, EdgeKind, Error, GlobalFactor, Graph, NodeKind, RationalPhase as P, Result,
     algebra::ring::CyclotomicRing,
@@ -155,8 +156,9 @@ impl ZhDiagram<CyclotomicRing> {
             let subsets = u32::try_from(n).ok().and_then(|n| 1usize.checked_shl(n));
             let room = max_nodes.saturating_sub(graph.node_count());
             // Two nodes for each subset with at least two elements.
-            let subsets = subsets.filter(|s| (s - n - 1).saturating_mul(2) <= room);
-            let subsets = subsets.ok_or(Error::ConstructionLimit)?;
+            let subsets = subsets.ok_or(Error::ConstructionLimit(None))?;
+            let added = Some((subsets - n - 1).saturating_mul(2));
+            within(added, room, "max_nodes", Error::ConstructionLimit)?;
             let phase = P::new(power, 4 * (subsets as i128 / 2))?;
             for t in 1..subsets {
                 let legs = || (0..n).filter(move |k| t >> k & 1 == 1).map(|k| ends[k]);
@@ -187,7 +189,7 @@ impl ZhDiagram<CyclotomicRing> {
             graph.set_phase(id, phase)?;
         }
         if graph.node_count() > max_nodes {
-            return Err(Error::ConstructionLimit);
+            return Err(Error::ConstructionLimit(Some("max_nodes")));
         }
         let map = |list: &[ZhNodeId]| list.iter().map(|id| ids[id]).collect();
         graph.set_boundaries(map(&source.inputs), map(&source.outputs))?;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     circuit::Gate,
     program::{Program, ProgramLimits},
@@ -179,19 +179,25 @@ fn limits_and_scalar_overflow_are_checked_without_mutating_inputs() {
     };
     assert!(a.compose(&a, exact).is_ok());
     assert!(a.tensor(&a, exact).is_ok());
-    for limit in [
-        ProgramLimits {
-            max_qubits: 1,
-            ..limits
-        },
-        ProgramLimits {
-            max_gates: 3,
-            ..limits
-        },
+    for (limit, name) in [
+        (
+            ProgramLimits {
+                max_qubits: 1,
+                ..limits
+            },
+            "max_qubits",
+        ),
+        (
+            ProgramLimits {
+                max_gates: 3,
+                ..limits
+            },
+            "max_gates",
+        ),
     ] {
-        assert_eq!(a.adjoint(limit), Err(Error::ProgramLimit));
-        assert_eq!(a.compose(&a, limit), Err(Error::ProgramLimit));
-        assert_eq!(a.tensor(&a, limit), Err(Error::ProgramLimit));
+        assert_eq!(a.adjoint(limit), Err(Error::ProgramLimit(Some(name))));
+        assert_eq!(a.compose(&a, limit), Err(Error::ProgramLimit(Some(name))));
+        assert_eq!(a.tensor(&a, limit), Err(Error::ProgramLimit(Some(name))));
     }
     assert_eq!(
         a.tensor(
@@ -201,7 +207,7 @@ fn limits_and_scalar_overflow_are_checked_without_mutating_inputs() {
                 ..exact
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_qubits")))
     );
     assert_eq!(
         a.compose(
@@ -211,7 +217,7 @@ fn limits_and_scalar_overflow_are_checked_without_mutating_inputs() {
                 ..exact
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_gates")))
     );
     let b = Program::new(1, vec![], limits).unwrap();
     assert_eq!(a.compose(&b, limits), Err(Error::BoundaryTypeMismatch));

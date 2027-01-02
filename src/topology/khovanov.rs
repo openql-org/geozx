@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Khovanov homology over a prime field, by explicit sparse elimination.
 use super::{LinkDiagram, TopologyLimits};
+use crate::error::within;
 use crate::{
     Error, Result,
     algebra::{
@@ -59,19 +60,18 @@ pub fn khovanov_homology(
     let free = link.free_loops();
     let mut work = limits.max_work;
     let mut charge = |cost: Option<usize>| -> Result<()> {
-        let rest = cost.and_then(|cost| work.checked_sub(cost));
-        work = rest.ok_or(Error::TopologyLimit)?;
+        work -= within(cost, work, "max_work", Error::TopologyLimit)?;
         Ok(())
     };
     let shift = |bits: usize| u32::try_from(bits).ok().and_then(|b| 1usize.checked_shl(b));
-    let states = shift(n).ok_or(Error::TopologyLimit)?;
+    let states = shift(n).ok_or(Error::TopologyLimit(None))?;
     charge(states.checked_mul(4 * n + 1))?;
     let states: Vec<_> = (0..states).map(|s| smooth(link, s)).collect();
     // Basis of each (number of B smoothings, unshifted quantum degree).
     let mut bases: BTreeMap<(i64, i64), Vec<Generator>> = BTreeMap::new();
     for (s, state) in states.iter().enumerate() {
         let circles = free + state.arcs.len();
-        let labels = shift(circles).ok_or(Error::TopologyLimit)?;
+        let labels = shift(circles).ok_or(Error::TopologyLimit(None))?;
         charge(labels.checked_mul(n + 1))?;
         let height = i64::from(s.count_ones());
         for mask in 0..labels {

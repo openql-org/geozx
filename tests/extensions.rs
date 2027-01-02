@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     geometry::*,
     rewrite::{SemanticVerification, StopReason, Verification, extension::*},
@@ -72,7 +72,7 @@ impl CustomRule for Rule {
             4 => {
                 copy.set_boundaries(copy.outputs().to_vec(), copy.inputs().to_vec())?;
             }
-            _ => return Err(Error::ConstructionLimit),
+            _ => return Err(Error::ConstructionLimit(None)),
         }
         Ok(Some(copy))
     }
@@ -118,7 +118,7 @@ fn external_rules_use_atomic_validation_and_exact_semantic_verification() {
             &Rule { node: z, kind: 5 },
             Verification::default()
         ),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(None))
     );
     let report = apply_custom(
         &mut graph,
@@ -158,7 +158,7 @@ fn external_rules_use_atomic_validation_and_exact_semantic_verification() {
     let error = Rule { node: z, kind: 5 };
     assert_eq!(
         simplify_custom(&mut candidate, &[&error], 1, Verification::default()),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(None))
     );
     assert_eq!(candidate, source);
 }

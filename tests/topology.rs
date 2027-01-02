@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -353,9 +353,15 @@ fn free_words_and_presentations_are_checked() {
     let x = FreeWord::generator(0);
     let y = FreeWord::generator(1);
     let xy = x.checked_mul(&y, 2).unwrap();
-    assert_eq!(x.checked_mul(&y, 1), Err(Error::TopologyLimit));
+    assert_eq!(
+        x.checked_mul(&y, 1),
+        Err(Error::TopologyLimit(Some("max_word")))
+    );
     assert!(xy.checked_mul(&xy.inverse(), 0).unwrap().is_identity());
-    assert_eq!(x.conjugate(&y, 2), Err(Error::TopologyLimit));
+    assert_eq!(
+        x.conjugate(&y, 2),
+        Err(Error::TopologyLimit(Some("max_word")))
+    );
     assert_eq!(x.conjugate(&y, 3).unwrap().letters().len(), 3);
     assert_eq!(x.conjugate(&x, 1), Ok(x.clone()));
     let letter = |inverse| Letter {
@@ -377,16 +383,25 @@ fn free_words_and_presentations_are_checked() {
     assert_eq!((group.generators(), group.relators()), (1, &[square][..]));
     // Six assignments, three points, two letters plus one.
     assert_eq!(group.count_symmetric_homomorphisms(3, 54), Ok(4));
-    let limit = Err(Error::TopologyLimit);
-    assert_eq!(group.count_symmetric_homomorphisms(3, 53), limit);
-    assert_eq!(group.count_symmetric_homomorphisms(100, usize::MAX), limit);
+    let limit = |name| Err(Error::TopologyLimit(name));
+    assert_eq!(
+        group.count_symmetric_homomorphisms(3, 53),
+        limit(Some("max_work"))
+    );
+    assert_eq!(
+        group.count_symmetric_homomorphisms(100, usize::MAX),
+        limit(None)
+    );
     assert_eq!(group.count_symmetric_homomorphisms(0, 100), Ok(1));
     let free = |n| Presentation::new(n, vec![]).unwrap();
     assert_eq!(
         free(200).count_symmetric_homomorphisms(3, usize::MAX),
-        limit
+        limit(None)
     );
-    assert_eq!(free(usize::MAX).count_symmetric_homomorphisms(3, 9), limit);
+    assert_eq!(
+        free(usize::MAX).count_symmetric_homomorphisms(3, 9),
+        limit(None)
+    );
 }
 #[test]
 fn laurent_arithmetic_is_exact_and_checked() {
@@ -438,8 +453,14 @@ fn budgets_are_inclusive_and_typed() {
     let limit = Error::TopologyLimit;
     let defaults = TopologyLimits::default();
     assert!(Braid::new(64, &[1; 4096], &defaults).is_ok());
-    assert_eq!(Braid::new(65, &[], &defaults), Err(limit.clone()));
-    assert_eq!(Braid::new(2, &[1; 4097], &defaults), Err(limit.clone()));
+    assert_eq!(
+        Braid::new(65, &[], &defaults),
+        Err(limit(Some("max_strands")))
+    );
+    assert_eq!(
+        Braid::new(2, &[1; 4097], &defaults),
+        Err(limit(Some("max_crossings")))
+    );
     let tight = TopologyLimits {
         max_strands: 3,
         max_crossings: 3,
@@ -455,22 +476,34 @@ fn budgets_are_inclusive_and_typed() {
         max_word: 2,
         ..tight
     };
-    assert_eq!(kauffman_bracket(&link, &less), Err(limit.clone()));
-    assert_eq!(LinkDiagram::closure(&trefoil, &less), Err(limit.clone()));
-    assert_eq!(trefoil.artin_action(&less), Err(limit.clone()));
-    assert_eq!(braid(2, &[-1, -1]).artin_action(&less), Err(limit.clone()));
-    assert_eq!(artin_group(&trefoil, &less), Err(limit.clone()));
-    assert_eq!(Braid::new(4, &[], &tight), Err(limit.clone()));
-    assert_eq!(Braid::new(2, &[1; 4], &tight), Err(limit.clone()));
-    assert_eq!(Braid::braiding(2, 2, &tight), Err(limit.clone()));
+    assert_eq!(kauffman_bracket(&link, &less), Err(limit(Some("max_work"))));
+    assert_eq!(
+        LinkDiagram::closure(&trefoil, &less),
+        Err(limit(Some("max_crossings")))
+    );
+    assert_eq!(trefoil.artin_action(&less), Err(limit(Some("max_word"))));
+    assert_eq!(
+        braid(2, &[-1, -1]).artin_action(&less),
+        Err(limit(Some("max_word")))
+    );
+    assert_eq!(artin_group(&trefoil, &less), Err(limit(Some("max_word"))));
+    assert_eq!(Braid::new(4, &[], &tight), Err(limit(Some("max_strands"))));
+    assert_eq!(
+        Braid::new(2, &[1; 4], &tight),
+        Err(limit(Some("max_crossings")))
+    );
+    assert_eq!(
+        Braid::braiding(2, 2, &tight),
+        Err(limit(Some("max_strands")))
+    );
     assert_eq!(Braid::braiding(1, 2, &less).map(|b| b.word().len()), Ok(2));
     for (left, right) in [(usize::MAX, 1), (usize::MAX / 2, 4)] {
-        assert_eq!(Braid::braiding(left, right, &L), Err(limit.clone()));
+        assert_eq!(Braid::braiding(left, right, &L), Err(limit(None)));
     }
     let many = LinkDiagram::new(vec![], 4, &tight);
-    assert_eq!(many, Err(limit.clone()));
+    assert_eq!(many, Err(limit(Some("max_strands"))));
     let long = closure(2, &[1; 70]);
-    assert_eq!(kauffman_bracket(&long, &L), Err(limit));
+    assert_eq!(kauffman_bracket(&long, &L), Err(limit(None)));
     for word in [0, 2, -2, i64::MIN] {
         assert_eq!(Braid::new(2, &[word], &L), Err(Error::InvalidBraid));
     }
@@ -480,5 +513,8 @@ fn budgets_are_inclusive_and_typed() {
         ..Default::default()
     };
     let program = Program::identity(&2, &ProgramLimits::default()).unwrap();
-    assert_eq!(semantics.map(&program), Err(Error::ConstructionLimit));
+    assert_eq!(
+        semantics.map(&program),
+        Err(Error::ConstructionLimit(Some("max_vertices")))
+    );
 }

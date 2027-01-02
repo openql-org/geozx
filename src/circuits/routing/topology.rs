@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
+use crate::error::within;
 use crate::{Error, Result};
 
 #[derive(Debug, Clone, Copy)]
 pub struct CouplingLimits {
     pub max_qubits: usize,
     pub max_edges: usize,
+}
+impl CouplingLimits {
+    pub(super) fn check(&self, qubits: usize, edges: usize) -> Result<()> {
+        let limit = Error::RoutingLimit;
+        within(Some(qubits), self.max_qubits, "max_qubits", limit)?;
+        within(Some(edges), self.max_edges, "max_edges", limit)?;
+        Ok(())
+    }
 }
 impl Default for CouplingLimits {
     fn default() -> Self {
@@ -42,9 +51,7 @@ impl CouplingMap {
         limits: CouplingLimits,
         undirected: bool,
     ) -> Result<Self> {
-        if qubits > limits.max_qubits || edges.len() > limits.max_edges {
-            return Err(Error::RoutingLimit);
-        }
+        limits.check(qubits, edges.len())?;
         let mut adjacency = vec![vec![]; qubits];
         let mut outgoing = vec![vec![]; qubits];
         for &(a, b) in edges {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{spectrum::*, *};
 fn rank(mut rows: Vec<Vec<i128>>) -> usize {
     let columns = rows.first().map_or(0, Vec::len);
@@ -130,19 +130,25 @@ fn graph_import_checks_domains_budgets_scalars_and_local_nonzero_components() {
             .unwrap(),
         0
     );
-    for limits in [
-        RankLimits {
-            max_entries: 0,
-            max_work: 100,
-        },
-        RankLimits {
-            max_entries: 100,
-            max_work: 0,
-        },
+    for (limits, name) in [
+        (
+            RankLimits {
+                max_entries: 0,
+                max_work: 100,
+            },
+            "max_entries",
+        ),
+        (
+            RankLimits {
+                max_entries: 100,
+                max_work: 0,
+            },
+            "max_work",
+        ),
     ] {
         assert!(matches!(
             CutState::from_graph(&graph, limits),
-            Err(Error::RankLimit)
+            Err(Error::RankLimit(Some(n))) if n == name
         ));
     }
     let mut input = graph.clone();

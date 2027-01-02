@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Reproducible random gate programs for experiments and tests.
 use crate::{
@@ -29,9 +29,7 @@ impl RandomProgram {
         if !valid(self.hadamard) || !valid(self.t) || !fits {
             return Err(Error::InvalidProgram);
         }
-        if self.qubits > limits.max_qubits || self.gates > limits.max_gates {
-            return Err(Error::ProgramLimit);
-        }
+        limits.check(self.qubits, self.gates)?;
         if self.qubits == 0 {
             return Err(Error::InvalidQubit);
         }

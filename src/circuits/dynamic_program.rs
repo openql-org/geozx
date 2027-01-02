@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Programs with measurement, reset, and classically controlled gates.
 //! See `docs/specifications/classical-control.md`.
+use crate::error::within;
 use crate::{
     EdgeKind, Error, EuclideanSpace, GlobalFactor, Graph, NodeId, NodeKind, RationalPhase as P,
     Result, SiteId,
@@ -52,8 +53,8 @@ impl DynamicProgram {
         let bits = registers
             .iter()
             .try_fold(0usize, |sum, &n| sum.checked_add(n));
-        if qubits > limits.max_qubits || bits.is_none_or(|bits| bits > limits.max_qubits) {
-            return Err(Error::ProgramLimit);
+        for amount in [Some(qubits), bits] {
+            within(amount, limits.max_qubits, "max_qubits", Error::ProgramLimit)?;
         }
         if registers.contains(&0) {
             return Err(Error::InvalidClassicalBit);
@@ -94,7 +95,7 @@ impl DynamicProgram {
             return Err(Error::InvalidQubit);
         }
         if added > self.limits.max_gates - self.steps.len() {
-            return Err(Error::ProgramLimit);
+            return Err(Error::ProgramLimit(Some("max_gates")));
         }
         Ok(())
     }

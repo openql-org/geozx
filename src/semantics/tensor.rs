@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact evaluation of diagrams as dense matrices, within explicit limits.
+use crate::error::within;
 use crate::{Cyclotomic8 as C, EdgeKind, Error, Graph, NodeId, NodeKind, Result};
 use std::collections::BTreeMap;
 
@@ -33,14 +34,16 @@ pub struct Matrix {
 }
 fn power_two(n: usize) -> Result<usize> {
     1usize
-        .checked_shl(u32::try_from(n).map_err(|_| Error::EvaluationLimit)?)
-        .ok_or(Error::EvaluationLimit)
+        .checked_shl(u32::try_from(n).ok().ok_or(Error::EvaluationLimit(None))?)
+        .ok_or(Error::EvaluationLimit(None))
 }
 fn entries(inputs: usize, outputs: usize, limits: EvaluationLimits) -> Result<usize> {
-    let n = inputs.checked_add(outputs).ok_or(Error::EvaluationLimit)?;
+    let n = inputs
+        .checked_add(outputs)
+        .ok_or(Error::EvaluationLimit(None))?;
     let count = power_two(n)?;
     if count > limits.max_entries {
-        return Err(Error::EvaluationLimit);
+        return Err(Error::EvaluationLimit(Some("max_entries")));
     }
     Ok(count)
 }
@@ -88,7 +91,7 @@ impl Matrix {
     pub fn adjoint(&self, limits: EvaluationLimits) -> Result<Self> {
         let count = entries(self.outputs, self.inputs, limits)?;
         if count > limits.max_work {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_work")));
         }
         let rows = power_two(self.outputs)?;
         let columns = power_two(self.inputs)?;
@@ -107,9 +110,8 @@ impl Matrix {
         }
         let count = entries(rhs.inputs, self.outputs, limits)?;
         let inner = power_two(self.inputs)?;
-        if count.checked_mul(inner).is_none_or(|w| w > limits.max_work) {
-            return Err(Error::EvaluationLimit);
-        }
+        let work = count.checked_mul(inner);
+        within(work, limits.max_work, "max_work", Error::EvaluationLimit)?;
         let rows = power_two(self.outputs)?;
         let cols = power_two(rhs.inputs)?;
         let mut data = vec![C::ZERO; count];
@@ -129,14 +131,14 @@ impl Matrix {
         let inputs = self
             .inputs
             .checked_add(rhs.inputs)
-            .ok_or(Error::EvaluationLimit)?;
+            .ok_or(Error::EvaluationLimit(None))?;
         let outputs = self
             .outputs
             .checked_add(rhs.outputs)
-            .ok_or(Error::EvaluationLimit)?;
+            .ok_or(Error::EvaluationLimit(None))?;
         let count = entries(inputs, outputs, limits)?;
         if count > limits.max_work {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_work")));
         }
         let ac = power_two(self.inputs)?;
         let bc = power_two(rhs.inputs)?;
@@ -227,30 +229,33 @@ pub fn evaluate_reference(graph: &Graph, limits: EvaluationLimits) -> Result<Mat
     graph.validate()?;
     let edge_count = graph.edges().count();
     if edge_count > limits.max_edges {
-        return Err(Error::EvaluationLimit);
+        return Err(Error::EvaluationLimit(Some("max_edges")));
     }
     let boundary_count = graph
         .inputs()
         .len()
         .checked_add(graph.outputs().len())
-        .ok_or(Error::EvaluationLimit)?;
+        .ok_or(Error::EvaluationLimit(None))?;
     let count = entries(graph.inputs().len(), graph.outputs().len(), limits)?;
-    let bits = edge_count.checked_mul(2).ok_or(Error::EvaluationLimit)?;
+    let bits = edge_count
+        .checked_mul(2)
+        .ok_or(Error::EvaluationLimit(None))?;
     let assignments = power_two(bits)?;
     // Weight includes all leg visits and phase checks, as well as each edge and node.
     let weight = graph
         .nodes()
         .count()
-        .checked_add(edge_count.checked_mul(3).ok_or(Error::EvaluationLimit)?)
+        .checked_add(
+            edge_count
+                .checked_mul(3)
+                .ok_or(Error::EvaluationLimit(None))?,
+        )
         .and_then(|w| w.checked_add(1))
-        .ok_or(Error::EvaluationLimit)?;
-    if assignments
+        .ok_or(Error::EvaluationLimit(None))?;
+    let work = assignments
         .checked_mul(count)
-        .and_then(|w| w.checked_mul(weight))
-        .is_none_or(|w| w > limits.max_work)
-    {
-        return Err(Error::EvaluationLimit);
-    }
+        .and_then(|w| w.checked_mul(weight));
+    within(work, limits.max_work, "max_work", Error::EvaluationLimit)?;
     let mut legs: BTreeMap<NodeId, Vec<usize>> =
         graph.nodes().map(|(id, _)| (id, vec![])).collect();
     let mut kinds = vec![];

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! One bounded structural view for flow search, certificates, and pattern extraction.
+use crate::error::within;
 use crate::{Error, NodeId, NodeKind, Result, graphlike::GraphLike};
 use std::collections::{BTreeMap, BTreeSet};
 pub(crate) struct OpenGraph {
@@ -18,22 +19,19 @@ impl OpenGraph {
         graph: &GraphLike,
         max_vertices: usize,
         remaining: &mut usize,
-        limit_error: Error,
+        limit_error: fn(Option<&'static str>) -> Error,
     ) -> Result<Self> {
         let graph = graph.graph();
         let count = graph
             .nodes()
             .filter(|(_, n)| n.kind == NodeKind::ZSpider)
             .count();
-        if count > max_vertices {
-            return Err(limit_error);
-        }
+        within(Some(count), max_vertices, "max_vertices", limit_error)?;
         let cost = count
             .checked_mul(count)
             .and_then(|n| n.checked_add(graph.node_count()))
-            .and_then(|n| n.checked_add(graph.edge_count()))
-            .ok_or(limit_error.clone())?;
-        *remaining = remaining.checked_sub(cost).ok_or(limit_error)?;
+            .and_then(|n| n.checked_add(graph.edge_count()));
+        *remaining -= within(cost, *remaining, "max_work", limit_error)?;
         let vertices: Vec<_> = graph
             .nodes()
             .filter(|(_, n)| n.kind == NodeKind::ZSpider)

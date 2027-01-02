@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Strict bounded OpenQASM 2 unitary subset, with no external include loading.
 use crate::{
@@ -40,7 +40,7 @@ fn syntax(offset: usize) -> Error {
 }
 fn lex(source: &str, limits: QasmLimits) -> Result<Vec<Token>> {
     if source.len() > limits.max_bytes {
-        return Err(Error::QasmLimit);
+        return Err(Error::QasmLimit(Some("max_bytes")));
     }
     let bytes = source.as_bytes();
     let mut i = 0;
@@ -93,7 +93,7 @@ fn lex(source: &str, limits: QasmLimits) -> Result<Vec<Token>> {
             return Err(syntax(i));
         }
         if tokens.len() == limits.max_tokens {
-            return Err(Error::QasmLimit);
+            return Err(Error::QasmLimit(Some("max_tokens")));
         }
         tokens.push(Token {
             text: source[start..i].to_owned(),
@@ -267,9 +267,12 @@ impl Reader {
     }
     fn register(&mut self, statement: &[Token]) -> Result<()> {
         let (name_text, len) = self.declaration(statement)?;
-        let total = self.qubits.checked_add(len).ok_or(Error::ProgramLimit)?;
+        let total = self
+            .qubits
+            .checked_add(len)
+            .ok_or(Error::ProgramLimit(None))?;
         if total > self.limits.program.max_qubits {
-            return Err(Error::ProgramLimit);
+            return Err(Error::ProgramLimit(Some("max_qubits")));
         }
         self.registers.insert(name_text, (self.qubits, len));
         self.qubits = total;
@@ -348,8 +351,11 @@ impl Reader {
         depth: usize,
     ) -> Result<()> {
         // Every call counts, because definitions can multiply without emitting gates.
-        if self.calls == self.limits.max_tokens || depth > MAX_DEPTH {
-            return Err(Error::QasmLimit);
+        if depth > MAX_DEPTH {
+            return Err(Error::QasmLimit(None));
+        }
+        if self.calls == self.limits.max_tokens {
+            return Err(Error::QasmLimit(Some("max_tokens")));
         }
         self.calls += 1;
         // A gate body refers only to earlier definitions, so it cannot contain itself.
@@ -368,7 +374,7 @@ impl Reader {
         bit: Option<usize>,
     ) -> Result<()> {
         if self.instructions.len() == self.limits.program.max_gates {
-            return Err(Error::ProgramLimit);
+            return Err(Error::ProgramLimit(Some("max_gates")));
         }
         self.instructions.push(Instruction {
             name: name.to_owned(),
@@ -696,7 +702,7 @@ fn line(output: &mut String, text: &str, limits: QasmLimits) -> Result<()> {
         .checked_add(text.len())
         .is_none_or(|len| len > limits.max_bytes)
     {
-        return Err(Error::QasmLimit);
+        return Err(Error::QasmLimit(Some("max_bytes")));
     }
     output.push_str(text);
     Ok(())
@@ -710,7 +716,7 @@ pub fn write_qasm2(program: &Program, limits: QasmLimits) -> Result<String> {
 }
 fn write_gates(program: &Program, limits: QasmLimits) -> Result<String> {
     if program.qubits() > limits.program.max_qubits {
-        return Err(Error::ProgramLimit);
+        return Err(Error::ProgramLimit(Some("max_qubits")));
     }
     let mut output = String::new();
     line(
@@ -747,7 +753,7 @@ fn write_gates(program: &Program, limits: QasmLimits) -> Result<String> {
         };
         for text in lines {
             if emitted == limits.program.max_gates {
-                return Err(Error::ProgramLimit);
+                return Err(Error::ProgramLimit(Some("max_gates")));
             }
             emitted += 1;
             line(&mut output, &text, limits)?;

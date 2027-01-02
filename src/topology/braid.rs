@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Braid words as arrows of the free braided category on one object.
 use super::TopologyLimits;
@@ -40,18 +40,13 @@ impl Braid {
         Self::checked(strands, generators, limits)
     }
     fn checked(strands: usize, word: Vec<BraidGenerator>, limits: &TopologyLimits) -> Result<Self> {
-        if strands > limits.max_strands || word.len() > limits.max_crossings {
-            return Err(Error::TopologyLimit);
-        }
+        limits.check(Some(strands), Some(word.len()))?;
         Ok(Self { strands, word })
     }
     /// The braiding: `left` strands pass together over `right` strands.
     pub fn braiding(left: usize, right: usize, limits: &TopologyLimits) -> Result<Self> {
-        let strands = left.checked_add(right).ok_or(Error::TopologyLimit)?;
-        let crossings = left.checked_mul(right).ok_or(Error::TopologyLimit)?;
-        if strands > limits.max_strands || crossings > limits.max_crossings {
-            return Err(Error::TopologyLimit);
-        }
+        limits.check(left.checked_add(right), left.checked_mul(right))?;
+        let strands = left + right;
         let word = (0..left)
             .rev()
             .flat_map(|strand| strand..strand + right)
@@ -118,7 +113,7 @@ impl Monoidal for Braid {
         let strands = self
             .strands
             .checked_add(right.strands)
-            .ok_or(Error::TopologyLimit)?;
+            .ok_or(Error::TopologyLimit(None))?;
         let shifted = right.word.iter().map(|g| BraidGenerator {
             position: g.position + self.strands,
             ..*g

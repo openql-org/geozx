@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     BinaryMatrix, EdgeKind, Error, Graph, NodeId, NodeKind, RankLimits, RationalPhase,
     circuit::Gate, generate::RandomProgram, program::ProgramLimits, rank_width::*,
@@ -116,7 +116,10 @@ fn invalid_trees_settings_and_budgets_are_rejected() {
     assert_eq!(tree(&more).width(&g, 1000), Err(Error::UnknownNode));
     let enough = (0..).find(|&w| tree(&ids).width(&g, w).is_ok()).unwrap();
     for work in 0..enough {
-        assert_eq!(tree(&ids).width(&g, work), Err(Error::RankLimit));
+        assert_eq!(
+            tree(&ids).width(&g, work),
+            Err(Error::RankLimit(Some("max_work")))
+        );
     }
     let base = RankAnnealingOptions::default();
     for options in [
@@ -142,7 +145,7 @@ fn invalid_trees_settings_and_budgets_are_rejected() {
     };
     assert_eq!(
         anneal_rank_width(&g, &tree(&ids), options),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_work")))
     );
 }
 #[test]
@@ -184,13 +187,16 @@ fn random_programs_are_reproducible_and_follow_their_probabilities() {
             },
             Error::InvalidProgram,
         ),
-        (RandomProgram { qubits: 65, ..base }, Error::ProgramLimit),
+        (
+            RandomProgram { qubits: 65, ..base },
+            Error::ProgramLimit(Some("max_qubits")),
+        ),
         (
             RandomProgram {
                 gates: 10_001,
                 ..base
             },
-            Error::ProgramLimit,
+            Error::ProgramLimit(Some("max_gates")),
         ),
         (RandomProgram { qubits: 0, ..one }, Error::InvalidQubit),
     ] {

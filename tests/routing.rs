@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     circuit::Gate,
     program::{Program, ProgramLimits},
@@ -202,10 +202,13 @@ fn topology_validation_canonicalization_and_deterministic_ties() {
             Err(Error::InvalidQubit)
         );
     }
-    assert_eq!(CouplingMap::new(5, &[], limits), Err(Error::RoutingLimit));
+    assert_eq!(
+        CouplingMap::new(5, &[], limits),
+        Err(Error::RoutingLimit(Some("max_qubits")))
+    );
     assert_eq!(
         CouplingMap::new(2, &[(0, 1); 5], limits),
-        Err(Error::RoutingLimit)
+        Err(Error::RoutingLimit(Some("max_edges")))
     );
 }
 
@@ -246,7 +249,7 @@ fn limits_are_inclusive_and_fail_atomically() {
                     ..options
                 }
             ),
-            Err(Error::RoutingLimit)
+            Err(Error::RoutingLimit(Some("max_work")))
         ));
     }
     for max_gates in 0..7 {
@@ -262,7 +265,7 @@ fn limits_are_inclusive_and_fail_atomically() {
                     ..options
                 }
             ),
-            Err(Error::ProgramLimit)
+            Err(Error::ProgramLimit(Some("max_gates")))
         ));
     }
     assert!(matches!(
@@ -277,7 +280,7 @@ fn limits_are_inclusive_and_fail_atomically() {
                 ..options
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_qubits")))
     ));
     let wrong = CouplingMap::new(2, &[], CouplingLimits::default()).unwrap();
     assert!(matches!(
@@ -297,7 +300,7 @@ fn limits_are_inclusive_and_fail_atomically() {
                 ..options
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_edges")))
     ));
 }
 

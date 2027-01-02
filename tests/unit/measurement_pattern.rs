@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::*;
 use crate::{
     EdgeKind, Graph, NodeKind, diagram::DiagramLimits, measurement_pattern::ConditionalPauli,
@@ -155,7 +155,7 @@ fn invalid_local_or_past_pauli_actions_are_not_used_as_a_flow_witness() {
             &resources,
             &mut Work(0)
         ),
-        Err(Error::ExtractionLimit)
+        Err(Error::ExtractionLimit(Some("max_work")))
     ));
 }
 #[test]

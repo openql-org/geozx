@@ -3,6 +3,7 @@
 
 //! Semidefinite forms, finite cochain complexes with metrics, and spectra on circles.
 use super::{Monodromy, unity::phases};
+use crate::error::within;
 use crate::{
     Error, EvaluationLimits, RationalPhase, Result,
     algebra::{
@@ -31,9 +32,8 @@ impl GramForm {
         if matrix.transpose() != matrix {
             return Err(Error::InvalidMetric);
         }
-        if n.checked_pow(3).is_none_or(|work| work > limits.max_work) {
-            return Err(Error::EvaluationLimit);
-        }
+        let limit = Error::EvaluationLimit;
+        within(n.checked_pow(3), limits.max_work, "max_work", limit)?;
         let mut rest: Vec<_> = (0..n).map(|r| matrix.row(r).to_vec()).collect();
         let mut basis = vec![];
         for k in 0..n {
@@ -221,7 +221,7 @@ impl CircleSpectrum {
         }
         let count = (2 * u64::from(cutoff) + 1).checked_mul(phases.len() as u64);
         if count.is_none_or(|n| n > limits.max_entries as u64) {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_entries")));
         }
         let mut frequencies = vec![];
         for phase in phases {

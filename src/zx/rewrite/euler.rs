@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact change between the two Euler forms of a one-qubit unitary with rational phases.
 use crate::{Error, RationalPhase as Phase, Result, phase::gcd};
@@ -29,12 +29,12 @@ fn common_order(phases: &[Phase], limit: i128) -> Result<i128> {
     for phase in phases {
         // Twice a denominator above the limit would exceed it, and may overflow.
         if phase.denominator() > limit {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(None));
         }
         let own = 2 * phase.denominator();
         order *= own / gcd(order as u128, own as u128) as i128;
         if order > limit {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(None));
         }
     }
     Ok(order)

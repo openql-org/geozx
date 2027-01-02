@@ -133,7 +133,7 @@ fn factorization_work_is_bounded() {
         };
         prime_valuations(x, limits)
     };
-    assert_eq!(limited(499), Err(Error::EvaluationLimit));
+    assert_eq!(limited(499), Err(Error::EvaluationLimit(Some("max_work"))));
     let places = limited(500).unwrap();
     assert_eq!(places.len(), 2);
     assert_eq!((places[1].prime(), places[1].valuation()), (1_000_003, 1));
@@ -213,7 +213,10 @@ fn invalid_heights_and_limits_are_rejected() {
     let zero = new(vec![Rational::ZERO; 2], 2);
     assert_eq!(zero, Err(Error::UnsupportedCoefficient));
     assert!(new(vec![Rational::ONE; 2], 2).is_ok());
-    assert_eq!(new(vec![Rational::ONE; 2], 1), Err(Error::EvaluationLimit));
+    assert_eq!(
+        new(vec![Rational::ONE; 2], 1),
+        Err(Error::EvaluationLimit(Some("max_entries")))
+    );
     let overflow = Err(Error::ArithmeticOverflow);
     let large = i128::MAX;
     // The common denominator, a primitive coordinate, and the sum of squares.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 use super::model::{MeasurementPattern, PatternCommand};
 use crate::{
@@ -17,7 +17,7 @@ impl Renderer {
         self.remaining = self
             .remaining
             .checked_sub(1)
-            .ok_or(Error::ExtractionLimit)?;
+            .ok_or(Error::ExtractionLimit(Some("max_operations")))?;
         self.builder.append(op)
     }
 }

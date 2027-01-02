@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Placed ZH diagrams with parameterized H-boxes over any commutative ring.
 //!
@@ -180,7 +180,7 @@ impl<R: Ring> ZhDiagram<R> {
             };
             let size = volume(std::iter::repeat_n(2, axes))?;
             if size > limits.max_entries {
-                return Err(Error::EvaluationLimit);
+                return Err(Error::EvaluationLimit(Some("max_entries")));
             }
             let mut data = match &node.kind {
                 ZhKind::H(_) => vec![one.clone(); size],
@@ -259,7 +259,7 @@ impl<R: Ring> ZhDiagram<R> {
                 let union: Support = near.flat_map(|t| t.variables.iter().copied()).collect();
                 work = work
                     .checked_sub(tables.len())
-                    .ok_or(Error::EvaluationLimit)?;
+                    .ok_or(Error::EvaluationLimit(Some("max_work")))?;
                 let candidate = (union.len(), z);
                 best = Some(best.map_or(candidate, |old| old.min(candidate)));
             }
@@ -350,7 +350,7 @@ struct Table<T> {
 fn table_size(variables: usize, limits: &EvaluationLimits) -> Result<usize> {
     let size = volume(std::iter::repeat_n(2, variables))?;
     if size > limits.max_entries {
-        return Err(Error::EvaluationLimit);
+        return Err(Error::EvaluationLimit(Some("max_entries")));
     }
     Ok(size)
 }
@@ -364,7 +364,7 @@ fn product<R: Ring>(
     work: &mut usize,
 ) -> Result<R::Element> {
     let left = work.checked_sub(1 + tables.len());
-    *work = left.ok_or(Error::EvaluationLimit)?;
+    *work = left.ok_or(Error::EvaluationLimit(Some("max_work")))?;
     let mut result = ring.integer(1)?;
     for table in tables {
         let mut index = 0;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     Cyclotomic8 as C, RationalPhase as P,
     graph_gadget::*,
@@ -210,22 +210,28 @@ fn caps_distinguish_exhaustion_and_preserve_the_source() {
                     ..options
                 }
             ),
-            Err(Error::GraphLikeLimit)
+            Err(Error::GraphLikeLimit(Some("max_work")))
         ));
     }
-    for options in [
-        GraphGadgetOptions {
-            max_vertices: 7,
-            ..options
-        },
-        GraphGadgetOptions {
-            max_edges: 7,
-            ..options
-        },
+    for (options, name) in [
+        (
+            GraphGadgetOptions {
+                max_vertices: 7,
+                ..options
+            },
+            "max_vertices",
+        ),
+        (
+            GraphGadgetOptions {
+                max_edges: 7,
+                ..options
+            },
+            "max_edges",
+        ),
     ] {
         assert!(matches!(
             fuse_phase_gadgets(&graph, options),
-            Err(Error::GraphLikeLimit)
+            Err(Error::GraphLikeLimit(Some(n))) if n == name
         ));
     }
 }
@@ -320,7 +326,7 @@ fn symbolic_phases_and_arithmetic_failures_do_not_silently_change_the_source() {
                 ..GraphGadgetOptions::default()
             }
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_edges")))
     ));
     let unchanged = fuse_phase_gadgets(
         &graph,

@@ -206,9 +206,11 @@ pub fn diagram_traces(
     rounds: usize,
     limits: EvaluationLimits,
 ) -> Result<Vec<Cyclotomic8>> {
-    let wires = u32::try_from(graph.inputs().len()).map_err(|_| Error::EvaluationLimit)?;
+    let wires = u32::try_from(graph.inputs().len())
+        .ok()
+        .ok_or(Error::EvaluationLimit(None))?;
     let dimension = 1i128.checked_shl(wires).filter(|&d| d > 0);
-    let dimension = dimension.ok_or(Error::EvaluationLimit)?;
+    let dimension = dimension.ok_or(Error::EvaluationLimit(None))?;
     let mut traces = vec![Cyclotomic8::integer(dimension)];
     let mut power = graph.clone();
     for m in 1..=rounds {

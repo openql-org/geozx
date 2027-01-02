@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{BinaryMatrix, Error, RankLimits};
 
 fn matrix(rows: usize, columns: usize, data: Vec<u8>) -> BinaryMatrix {
@@ -68,7 +68,7 @@ fn invalid_bits_shapes_and_budgets_are_typed_errors() {
     );
     assert_eq!(
         BinaryMatrix::new(usize::MAX, 2, vec![], l),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(None))
     );
     assert_eq!(
         BinaryMatrix::new(
@@ -80,7 +80,7 @@ fn invalid_bits_shapes_and_budgets_are_typed_errors() {
                 ..l
             }
         ),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_entries")))
     );
     let m = matrix(2, 2, vec![1, 0, 0, 1]);
     assert_eq!(
@@ -88,10 +88,10 @@ fn invalid_bits_shapes_and_budgets_are_typed_errors() {
             max_entries: 3,
             ..l
         }),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_entries")))
     );
     assert_eq!(
         m.rank(RankLimits { max_work: 0, ..l }),
-        Err(Error::RankLimit)
+        Err(Error::RankLimit(Some("max_work")))
     );
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -349,7 +349,10 @@ fn limits_and_shapes_are_checked() {
     let tight = run(steps, full.work_consumed).unwrap();
     assert_eq!((tight.graph, tight.stop), (full.graph, StopReason::NoMatch));
     for work in 0..full.work_consumed {
-        assert_eq!(run(steps, work).unwrap_err(), Error::GraphLikeLimit);
+        assert_eq!(
+            run(steps, work).unwrap_err(),
+            Error::GraphLikeLimit(Some("max_work"))
+        );
     }
     for limit in 0..steps {
         let prefix = run(limit, 1_000_000).unwrap();
@@ -372,7 +375,7 @@ fn limits_and_shapes_are_checked() {
         ..decomposition
     };
     let result = amplitude(&program, &[false; 2], &[false; 2], none).map(|_| ());
-    assert_eq!(result, Err(Error::EvaluationLimit));
+    assert_eq!(result, Err(Error::EvaluationLimit(Some("max_terms"))));
 }
 #[test]
 fn cat_decompositions_match_closed_sums_and_beat_pairs() {
@@ -493,7 +496,7 @@ fn unsupported_diagrams_and_extraction_failures_are_typed() {
         ..limits
     };
     let result = extract_program(&good, small, 1_000_000, none);
-    assert_eq!(result, Err(Error::ProgramLimit));
+    assert_eq!(result, Err(Error::ProgramLimit(Some("max_gates"))));
     // Unverified resynthesis gives the same program as verified resynthesis.
     let unverified = SimplifyOptions {
         verification: none,
@@ -515,4 +518,48 @@ fn unsupported_diagrams_and_extraction_failures_are_typed() {
         .unwrap();
     let result = simplify(&placed, options(Level::Full)).map(|_| ());
     assert_eq!(result, Err(Error::ExpectedOrdinaryZx));
+}
+
+/// Spiders, and those with phase +-pi/2 that have no boundary.
+fn spiders(graph: &Graph) -> (usize, usize) {
+    let boundary = |id| graph.node(id).unwrap().kind == NodeKind::Boundary;
+    let inner = |id| {
+        let ports = graph.ports(id).unwrap();
+        let mut edges = ports.iter().map(|p| graph.edge(p.edge).unwrap());
+        !edges.any(|e| e.endpoints.into_iter().any(boundary))
+    };
+    let all: Vec<_> = graph.nodes().filter(|(id, _)| !boundary(*id)).collect();
+    let half = |x: P| x.denominator() == 2;
+    let clifford = all
+        .iter()
+        .filter(|(id, n)| n.phase.is_some_and(half) && inner(*id));
+    (all.len(), clifford.count())
+}
+#[test]
+fn the_first_plain_boundary_stays_on_its_spider() {
+    let cnot = Gate::Cnot {
+        control: 0,
+        target: 1,
+    };
+    let turn = |phase| Gate::ZPhase { qubit: 0, phase };
+    // Spiders in graph-like form by hand: a wire needs one spider for each end and one between,
+    // because two Hadamard edges give a plain wire; H needs only the two ends.
+    let cases: [(usize, &[Gate], usize); 6] = [
+        (1, &[], 3),
+        (1, &[Gate::H(0)], 2),
+        (1, &[turn(p(1, 2))], 3),
+        (1, &[turn(p(1, 4))], 3),
+        (2, &[Gate::H(1), cnot, Gate::H(1)], 6),
+        (2, &[cnot], 6),
+    ];
+    for (qubits, gates, expected) in cases {
+        let program = Program::new(qubits, gates.to_vec(), ProgramLimits::default()).unwrap();
+        let graph = program.to_graph().unwrap();
+        let once = simplify(&graph, SimplifyOptions::default()).unwrap();
+        assert!(spiders(once.graph.graph()).0 <= expected, "{gates:?}");
+        assert_eq!(spiders(once.graph.graph()).1, 0, "{gates:?}");
+        // The default options compare the maps. A second pass adds nothing.
+        let twice = simplify(once.graph.graph(), SimplifyOptions::default()).unwrap();
+        assert!(spiders(twice.graph.graph()).0 <= expected, "{gates:?}");
+    }
 }

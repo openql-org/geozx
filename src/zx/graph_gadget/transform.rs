@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::{
     GraphGadgetOptions, GraphGadgetReport, GraphGadgetStep,
     detect::{Gadget, charge, find_pair},
 };
+use crate::error::within;
 use crate::{
     Error, RationalPhase, Result,
     graphlike::{GraphLike, scale_sqrt, verify},
@@ -58,8 +59,11 @@ pub fn fuse_phase_gadgets(
     options: GraphGadgetOptions,
 ) -> Result<GraphGadgetReport> {
     let original = source.graph();
-    if original.node_count() > options.max_vertices || original.edge_count() > options.max_edges {
-        return Err(Error::GraphLikeLimit);
+    for (amount, limit, name) in [
+        (original.node_count(), options.max_vertices, "max_vertices"),
+        (original.edge_count(), options.max_edges, "max_edges"),
+    ] {
+        within(Some(amount), limit, name, Error::GraphLikeLimit)?;
     }
     let mut work = options.max_work;
     charge(
@@ -67,7 +71,7 @@ pub fn fuse_phase_gadgets(
         original
             .node_count()
             .checked_add(original.edge_count())
-            .ok_or(Error::GraphLikeLimit)?,
+            .ok_or(Error::GraphLikeLimit(None))?,
     )?;
     let mut changed = source.clone();
     let mut steps = vec![];
@@ -82,14 +86,14 @@ pub fn fuse_phase_gadgets(
             .support
             .len()
             .checked_mul(2)
-            .ok_or(Error::GraphLikeLimit)?;
+            .ok_or(Error::GraphLikeLimit(None))?;
         let cost = changed
             .graph()
             .edge_count()
             .checked_mul(5)
             .and_then(|n| n.checked_add(changed.graph().node_count()))
             .and_then(|n| n.checked_add(support_cost))
-            .ok_or(Error::GraphLikeLimit)?;
+            .ok_or(Error::GraphLikeLimit(None))?;
         charge(&mut work, cost)?;
         let (next, step) = merge(&changed, a, b)?;
         changed = next;

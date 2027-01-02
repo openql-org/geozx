@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 use geozx::quantitative::*;
 use geozx::rewrite::{self, CostRelation, RuleId, StopReason};
@@ -122,7 +122,9 @@ fn unsupported_phases_limits_and_arithmetic_are_unknown_not_infinite() {
     };
     assert_eq!(
         semantic_equal(&supported, &supported, tiny),
-        Ok(SemanticRelation::Unknown(Error::EvaluationLimit))
+        Ok(SemanticRelation::Unknown(Error::EvaluationLimit(Some(
+            "max_work"
+        ))))
     );
     let mut overflow = Graph::default();
     overflow
@@ -320,7 +322,7 @@ fn directed_rewrite_and_sequence_failures_are_atomic() {
             },
             policy()
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     );
     assert_eq!(graph, before);
     assert_eq!(

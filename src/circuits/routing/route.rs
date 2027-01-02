@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::{CouplingMap, RoutingOptions, RoutingReport, RoutingVerificationBasis};
 use crate::{
     Error, Result,
@@ -48,12 +48,12 @@ impl Builder {
         self.remaining = self
             .remaining
             .checked_sub(cost)
-            .ok_or(Error::RoutingLimit)?;
+            .ok_or(Error::RoutingLimit(Some("max_work")))?;
         Ok(())
     }
     pub(super) fn emit(&mut self, gate: Gate) -> Result<()> {
         if self.gates.len() == self.options.limits.max_gates {
-            return Err(Error::ProgramLimit);
+            return Err(Error::ProgramLimit(Some("max_gates")));
         }
         self.charge(1)?;
         self.gates.push(gate);
@@ -95,7 +95,7 @@ impl Builder {
     fn path(&mut self, map: &CouplingMap, source: usize, target: usize) -> Result<Vec<usize>> {
         let n = map.qubits();
         // Bound allocation and reconstruction before allocating a predecessor table.
-        self.charge(n.checked_mul(2).ok_or(Error::RoutingLimit)?)?;
+        self.charge(n.checked_mul(2).ok_or(Error::RoutingLimit(None))?)?;
         let mut parent = vec![usize::MAX; n];
         parent[source] = source;
         let mut queue = VecDeque::from([source]);
@@ -159,11 +159,9 @@ pub fn route(
     if program.qubits() != map.qubits() {
         return Err(Error::ShapeMismatch);
     }
-    if program.qubits() > options.limits.max_qubits
-        || program.gates().len() > options.limits.max_gates
-    {
-        return Err(Error::ProgramLimit);
-    }
+    options
+        .limits
+        .check(program.qubits(), program.gates().len())?;
     let mut builder = Builder::new(options);
     for &gate in program.gates() {
         builder.charge(1)?;

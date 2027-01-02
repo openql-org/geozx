@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Finite group presentations and exact counts of homomorphisms to finite groups.
 use super::{free_group::FreeWord, ring::PrimeField};
+use crate::error::within;
 use crate::{Error, Result};
 
 /// Structural equality compares presentations, not isomorphism of groups.
@@ -34,7 +35,7 @@ impl Presentation {
     pub fn count_symmetric_homomorphisms(&self, degree: usize, max_work: usize) -> Result<usize> {
         let mut order = 1usize;
         for k in 2..=degree {
-            order = order.checked_mul(k).ok_or(Error::TopologyLimit)?;
+            order = order.checked_mul(k).ok_or(Error::TopologyLimit(None))?;
         }
         let assignments = self.assignments(order, degree.max(1), max_work)?;
         let group: Vec<(Vec<usize>, Vec<usize>)> = permutations(degree)
@@ -66,7 +67,7 @@ impl Presentation {
         let p = field.modulus();
         let order = p.checked_mul(p * p - 1);
         let order = order.and_then(|n| usize::try_from(n).ok());
-        let order = order.ok_or(Error::TopologyLimit)?;
+        let order = order.ok_or(Error::TopologyLimit(None))?;
         let assignments = self.assignments(order, 1, max_work)?;
         let mut group = Vec::with_capacity(order);
         for (a, b, c) in (0..p * p * p).map(|n| (n / p / p, n / p % p, n % p)) {
@@ -95,16 +96,18 @@ impl Presentation {
     /// Number of maps from the generators to a group of the given order, if testing all
     /// relators on each of them, and listing the group, fits in max_work.
     fn assignments(&self, order: usize, letter_work: usize, max_work: usize) -> Result<usize> {
-        let exponent = u32::try_from(self.generators).map_err(|_| Error::TopologyLimit)?;
-        let assignments = order.checked_pow(exponent).ok_or(Error::TopologyLimit)?;
+        let exponent = u32::try_from(self.generators)
+            .ok()
+            .ok_or(Error::TopologyLimit(None))?;
+        let assignments = order
+            .checked_pow(exponent)
+            .ok_or(Error::TopologyLimit(None))?;
         let length: usize = self.relators.iter().map(|r| r.letters().len()).sum();
         let work = length.checked_add(1).and_then(|n| {
             n.checked_mul(assignments.max(order))?
                 .checked_mul(letter_work)
         });
-        if work.is_none_or(|w| w > max_work) {
-            return Err(Error::TopologyLimit);
-        }
+        within(work, max_work, "max_work", Error::TopologyLimit)?;
         Ok(assignments)
     }
     /// Count the assignments of group elements, given by index, that satisfy all relators.

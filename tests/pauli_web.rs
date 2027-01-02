@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{Cyclotomic8 as C, EdgeKind::*, NodeKind::*, RationalPhase as P, pauli::Pauli, *};
@@ -392,7 +392,7 @@ fn invalid_ports_and_limits_are_typed() {
         match PauliWebs::new(&g, middle) {
             Ok(_) => high = middle,
             Err(error) => {
-                assert_eq!(error, Error::PauliFlowLimit);
+                assert_eq!(error, Error::PauliFlowLimit(Some("max_work")));
                 low = middle;
             }
         }

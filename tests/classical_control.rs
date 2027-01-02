@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -407,8 +407,11 @@ fn invalid_steps_values_and_limits_are_typed() {
         max_gates: 4,
     };
     let new = |qubits, registers| DynamicProgram::new(qubits, registers, limits);
-    assert_eq!(new(4, vec![]), Err(Error::ProgramLimit));
-    assert_eq!(new(1, vec![2, 2]), Err(Error::ProgramLimit));
+    assert_eq!(new(4, vec![]), Err(Error::ProgramLimit(Some("max_qubits"))));
+    assert_eq!(
+        new(1, vec![2, 2]),
+        Err(Error::ProgramLimit(Some("max_qubits")))
+    );
     assert_eq!(new(1, vec![1, 0]), Err(Error::InvalidClassicalBit));
     let mut p = new(1, vec![2]).unwrap();
     let missing = Some(Condition {
@@ -426,8 +429,14 @@ fn invalid_steps_values_and_limits_are_typed() {
     for _ in 0..4 {
         p.measure(None, 0, 1).unwrap();
     }
-    assert_eq!(p.reset(None, 0), Err(Error::ProgramLimit));
-    assert_eq!(p.apply(None, Gate::H(0)), Err(Error::ProgramLimit));
+    assert_eq!(
+        p.reset(None, 0),
+        Err(Error::ProgramLimit(Some("max_gates")))
+    );
+    assert_eq!(
+        p.apply(None, Gate::H(0)),
+        Err(Error::ProgramLimit(Some("max_gates")))
+    );
     assert_eq!(p.final_bits(&[true]), Err(Error::ShapeMismatch));
     let d = p.to_diagram(TERMS).unwrap();
     assert_eq!(d.substitute(&[true]).err(), Some(Error::ShapeMismatch));
@@ -451,9 +460,15 @@ fn invalid_steps_values_and_limits_are_typed() {
         gate,
     )
     .unwrap();
-    assert_eq!(p.to_diagram(3).err(), Some(Error::ConstructionLimit));
+    assert_eq!(
+        p.to_diagram(3).err(),
+        Some(Error::ConstructionLimit(Some("max_terms")))
+    );
     let d = p.to_diagram(4).unwrap();
-    assert_eq!(d.to_graph(4).err(), Some(Error::ConstructionLimit));
+    assert_eq!(
+        d.to_graph(4).err(),
+        Some(Error::ConstructionLimit(Some("max_terms")))
+    );
 
     let mut g = d.graph().clone();
     let boundary = g.inputs()[0];
@@ -540,7 +555,10 @@ fn qasm_statements_are_read_strictly() {
         Err(Error::InvalidClassicalBit)
     );
     assert_eq!(read("reset q[2];"), Err(Error::InvalidQubit));
-    assert_eq!(read("creg e[1022];"), Err(Error::ProgramLimit));
+    assert_eq!(
+        read("creg e[1022];"),
+        Err(Error::ProgramLimit(Some("max_qubits")))
+    );
     assert_eq!(read("if(c==1) qreg r[1];"), Err(Error::UnsupportedQasm));
     // Unitary readers still reject classical statements.
     let text = "OPENQASM 2.0; qreg q[1]; creg c[1];";
@@ -556,7 +574,10 @@ fn qasm_statements_are_read_strictly() {
         ..Default::default()
     };
     let text = "OPENQASM 2.0; qreg q[2]; reset q;";
-    assert_eq!(read_qasm2_dynamic(text, few), Err(Error::ProgramLimit));
+    assert_eq!(
+        read_qasm2_dynamic(text, few),
+        Err(Error::ProgramLimit(Some("max_gates")))
+    );
 
     // Every shorter output limit is an error.
     let program = random(5);
@@ -566,7 +587,10 @@ fn qasm_statements_are_read_strictly() {
             max_bytes,
             ..Default::default()
         };
-        assert_eq!(write_qasm2_dynamic(&program, limits), Err(Error::QasmLimit));
+        assert_eq!(
+            write_qasm2_dynamic(&program, limits),
+            Err(Error::QasmLimit(Some("max_bytes")))
+        );
     }
     let empty = DynamicProgram::new(0, vec![], ProgramLimits::default()).unwrap();
     let text = write_qasm2_dynamic(&empty, QasmLimits::default()).unwrap();

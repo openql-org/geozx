@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::{Program, ProgramLimits};
 use crate::{
     Error, GlobalFactor, RationalAngle, RationalPhase, Result, SiteId, circuit::Gate,
@@ -15,7 +15,7 @@ struct Sink {
 impl Lowering for Sink {
     fn gate(&mut self, gate: Gate) -> Result<()> {
         if self.program.gates.len() == self.limits.max_gates {
-            return Err(Error::ProgramLimit);
+            return Err(Error::ProgramLimit(Some("max_gates")));
         }
         gate.plan_with(|q| {
             if q < self.program.qubits {
@@ -155,9 +155,9 @@ pub(super) fn from_operations(
 ) -> Result<Program> {
     let width = qubits
         .checked_add(ancillas.unwrap_or(0))
-        .ok_or(Error::ProgramLimit)?;
+        .ok_or(Error::ProgramLimit(None))?;
     if operations.len() > limits.max_gates {
-        return Err(Error::ProgramLimit);
+        return Err(Error::ProgramLimit(Some("max_gates")));
     }
     let mut sink = Sink {
         program: Program::new(width, vec![], limits)?,

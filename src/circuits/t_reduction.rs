@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Fewer T gates by third-order identities between parity phases.
 use crate::{
@@ -165,9 +165,7 @@ fn rebuild(gates: &[Gate], budget: &mut Budget, exact: bool) -> Result<(Vec<Gate
 /// can therefore increase only together with a lower phase count.
 pub fn reduce_t_count(program: &Program, options: TReductionOptions) -> Result<TReductionReport> {
     let limits = options.limits;
-    if program.qubits() > limits.max_qubits || program.gates().len() > limits.max_gates {
-        return Err(Error::ProgramLimit);
-    }
+    limits.check(program.qubits(), program.gates().len())?;
     let exact = options.verify;
     let mut budget = Budget(options.max_work);
     let mut gates = vec![];

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Shared phase-sensitive decomposition; sinks own placement and resource limits.
 use crate::{
@@ -99,8 +99,12 @@ pub(crate) trait Lowering {
         let mut qubits = controls.to_vec();
         qubits.push(target);
         let count = 1usize
-            .checked_shl(u32::try_from(qubits.len()).map_err(|_| Error::ProgramLimit)?)
-            .ok_or(Error::ProgramLimit)?;
+            .checked_shl(
+                u32::try_from(qubits.len())
+                    .ok()
+                    .ok_or(Error::ProgramLimit(None))?,
+            )
+            .ok_or(Error::ProgramLimit(None))?;
         let mut weight = angle;
         for _ in 1..qubits.len() {
             weight = weight.half()?;

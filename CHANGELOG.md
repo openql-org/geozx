@@ -24,6 +24,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   modulo prime powers, action groupoids of finite groups, semidefinite forms with their
   quotients, cochain complexes with harmonic vectors, and spectra of unitary monodromies on
   circles. `RationalMatrix` gives exact ranks, kernels, and inverses.
+- **Equivalence of diagrams**: `check_diagram_equivalence` compares diagrams in which qubits start
+  or end, and returns the exact ratio of proportional maps
+  ([#6](https://github.com/openql-org/geozx/issues/6)).
+- **Names of limits**: `Error::limit` returns the option or argument whose limit is exceeded, and
+  error messages show it ([#5](https://github.com/openql-org/geozx/issues/5)).
+
+### Changed
+
+- The variants of `Error` for exceeded limits, such as `EvaluationLimit`, hold the name of the
+  limit as an `Option<&'static str>`. Code that matches on them needs a pattern such as
+  `EvaluationLimit(_)`. `Error::code` is unchanged.
+
+### Fixed
+
+- `simplify` no longer adds two spiders for the first plain boundary of a spider with several
+  boundaries ([#4](https://github.com/openql-org/geozx/issues/4)).
 
 ## [0.0.1] - 2026-12-31
 

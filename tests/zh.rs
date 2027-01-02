@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -489,8 +489,14 @@ fn boxes_become_phase_gadgets_and_extractable_circuits() {
             if n == 3 && power == 4 {
                 // CCZ: three boundaries at each end, three spiders, four gadgets.
                 assert_eq!(graph.node_count(), 17);
-                assert_eq!(d.to_graph(16).unwrap_err(), Error::ConstructionLimit);
-                assert_eq!(d.to_graph(8).unwrap_err(), Error::ConstructionLimit);
+                assert_eq!(
+                    d.to_graph(16).unwrap_err(),
+                    Error::ConstructionLimit(Some("max_nodes"))
+                );
+                assert_eq!(
+                    d.to_graph(8).unwrap_err(),
+                    Error::ConstructionLimit(Some("max_nodes"))
+                );
                 let flat = graph.forget_geometry().unwrap();
                 let limit = ProgramLimits::default();
                 let work = 1 << 20;
@@ -504,7 +510,10 @@ fn boxes_become_phase_gadgets_and_extractable_circuits() {
     }
     let (d, _) = polynomial(1, 1, &[]);
     assert_eq!(d.to_graph(2).unwrap().node_count(), 2);
-    assert_eq!(d.to_graph(1).unwrap_err(), Error::ConstructionLimit);
+    assert_eq!(
+        d.to_graph(1).unwrap_err(),
+        Error::ConstructionLimit(Some("max_nodes"))
+    );
     let (d, _) = polynomial(1, 1, &[(&[0], C::integer(3))]);
     assert_eq!(d.to_graph(100).unwrap_err(), Error::UnsupportedCoefficient);
 }
@@ -694,7 +703,10 @@ fn invalid_diagrams_and_exhausted_limits_are_reported() {
         max_entries: 3,
         ..limits()
     };
-    assert_eq!(d.to_network(tight).unwrap_err(), Error::EvaluationLimit);
+    assert_eq!(
+        d.to_network(tight).unwrap_err(),
+        Error::EvaluationLimit(Some("max_entries"))
+    );
     // A scalar alone needs a site.
     let mut empty = ZhDiagram::new(CyclotomicRing, EuclideanSpace::new(1)).unwrap();
     assert!(contract(&empty) == [C::ONE]);
@@ -716,13 +728,16 @@ fn invalid_diagrams_and_exhausted_limits_are_reported() {
                 stops[1] += 1;
             }
             Err(error) => {
-                assert_eq!(error, Error::EvaluationLimit);
+                assert_eq!(error, Error::EvaluationLimit(Some("max_work")));
                 stops[0] += 1;
             }
         }
     }
     assert!(stops.iter().all(|&n| n > 0), "{stops:?}");
-    assert_eq!(source.evaluate(tight).unwrap_err(), Error::EvaluationLimit);
+    assert_eq!(
+        source.evaluate(tight).unwrap_err(),
+        Error::EvaluationLimit(Some("max_entries"))
+    );
     let mut complete = [0; 2];
     for max_work in (0..1500).step_by(23) {
         let mut d = source.clone();

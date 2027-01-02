@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::*;
 #[test]
 fn factor_construction_propagates_budget_and_exact_arithmetic_failures() {
@@ -13,7 +13,7 @@ fn factor_construction_propagates_budget_and_exact_arithmetic_failures() {
     };
     assert!(matches!(
         instantiate(&z, &[None], &mut budget),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     ));
     let mut budget = Budget {
         remaining: 100,
@@ -54,7 +54,7 @@ fn eliminating_a_free_index_counts_its_dimension_and_checks_work() {
     };
     assert!(matches!(
         eliminate::<C>(&mut vec![], 0, &mut budget),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     ));
     let mut budget = Budget {
         remaining: 100,
@@ -72,11 +72,20 @@ fn factor_size_and_work_limits_accept_the_exact_boundary() {
         max_entries: 4,
     };
     assert_eq!(budget.size(2), Ok(4));
-    assert_eq!(budget.size(3), Err(Error::EvaluationLimit));
+    assert_eq!(
+        budget.size(3),
+        Err(Error::EvaluationLimit(Some("max_entries")))
+    );
     budget.charge(5).unwrap();
     assert_eq!(budget.remaining, 0);
     budget.charge(0).unwrap();
-    assert_eq!(budget.charge(1), Err(Error::EvaluationLimit));
+    assert_eq!(
+        budget.charge(1),
+        Err(Error::EvaluationLimit(Some("max_work")))
+    );
     budget.max_entries = 3;
-    assert_eq!(budget.size(2), Err(Error::EvaluationLimit));
+    assert_eq!(
+        budget.size(2),
+        Err(Error::EvaluationLimit(Some("max_entries")))
+    );
 }

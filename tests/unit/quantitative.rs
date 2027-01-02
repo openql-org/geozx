@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 use super::*;
 use crate::{Cyclotomic8, Matrix};
@@ -24,7 +24,7 @@ fn semantic_result_classification_preserves_structural_errors() {
     );
     for error in [
         Error::UnsupportedPhase,
-        Error::EvaluationLimit,
+        Error::EvaluationLimit(None),
         Error::ArithmeticOverflow,
     ] {
         assert_eq!(
@@ -53,7 +53,10 @@ fn an_unknown_operand_must_not_hide_a_structural_failure_in_the_other() {
 #[test]
 fn two_unavailable_operands_remain_unknown() {
     assert_eq!(
-        evaluation_relation(Err(Error::EvaluationLimit), Err(Error::UnsupportedPhase)),
-        Ok(SemanticRelation::Unknown(Error::EvaluationLimit))
+        evaluation_relation(
+            Err(Error::EvaluationLimit(None)),
+            Err(Error::UnsupportedPhase)
+        ),
+        Ok(SemanticRelation::Unknown(Error::EvaluationLimit(None)))
     );
 }

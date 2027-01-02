@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Products of placed shared labels, and cut ranks that survive two kinds of error.
 //!
@@ -97,7 +97,7 @@ impl LabelProduct {
         let dimensions = self.dimensions();
         let size = volume(dimensions.iter().copied())?;
         if size > limits.max_entries {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_entries")));
         }
         let mut support = vec![0];
         for label in &self.labels {
@@ -128,7 +128,7 @@ impl LabelProduct {
             if axes.contains(&true) && axes.contains(&false) {
                 rank = rank
                     .checked_mul(label.dimension)
-                    .ok_or(Error::EvaluationLimit)?;
+                    .ok_or(Error::EvaluationLimit(None))?;
             }
         }
         if !rest.is_empty() {

@@ -310,7 +310,7 @@ fn truncated_products_stay_within_their_tail() {
 }
 #[test]
 fn work_of_representations_is_bounded() {
-    let limit = Some(Error::EvaluationLimit);
+    let limit = Some(Error::EvaluationLimit(Some("max_work")));
     let regular = |w| GaloisRepresentation::regular(field(5, &[]), RationalField, work(w));
     // Products of 4^2 pairs of matrices of size four.
     assert!(regular(1024).is_ok());
@@ -390,5 +390,5 @@ fn eigenphases_include_factors_and_reject_other_numbers() {
         Monodromy::unitary(map, &context).unwrap().eigenphases()
     };
     assert_eq!(one(64).unwrap(), [RationalPhase::ZERO]);
-    assert_eq!(one(63), Err(Error::EvaluationLimit));
+    assert_eq!(one(63), Err(Error::EvaluationLimit(Some("max_work"))));
 }

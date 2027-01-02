@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Ordered qubit circuits with explicit sites and exact gate normalization.
 use crate::construction::GatePlan;
@@ -33,7 +33,7 @@ impl Gate {
         }
     }
     pub(crate) fn shifted(self, offset: usize) -> Result<Self> {
-        let q = |index: usize| index.checked_add(offset).ok_or(Error::ProgramLimit);
+        let q = |index: usize| index.checked_add(offset).ok_or(Error::ProgramLimit(None));
         Ok(match self {
             Self::H(index) => Self::H(q(index)?),
             Self::ZPhase { qubit, phase } => Self::ZPhase {

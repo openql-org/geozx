@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     diagram::DiagramLimits, graphlike::GraphLike, measurement_pattern::*, pauli_flow::*,
     rewrite::*, *,
@@ -259,19 +259,25 @@ fn limits_shape_errors_and_factor_multiplication_remain_atomic() {
         pattern.corrected_branch(&[], DiagramLimits::default()),
         Err(Error::ShapeMismatch)
     );
-    for options in [
-        PatternOptions {
-            max_operations: 0,
-            ..PatternOptions::default()
-        },
-        PatternOptions {
-            max_work: 0,
-            ..PatternOptions::default()
-        },
+    for (options, name) in [
+        (
+            PatternOptions {
+                max_operations: 0,
+                ..PatternOptions::default()
+            },
+            "max_operations",
+        ),
+        (
+            PatternOptions {
+                max_work: 0,
+                ..PatternOptions::default()
+            },
+            "max_work",
+        ),
     ] {
         assert!(matches!(
             extract_measurement_pattern(&graph, options),
-            Err(Error::ExtractionLimit)
+            Err(Error::ExtractionLimit(Some(n))) if n == name
         ));
     }
     assert!(matches!(
@@ -285,7 +291,7 @@ fn limits_shape_errors_and_factor_multiplication_remain_atomic() {
                 ..PatternOptions::default()
             }
         ),
-        Err(Error::PauliFlowLimit)
+        Err(Error::PauliFlowLimit(Some("max_work")))
     ));
     assert!(matches!(
         extract_measurement_pattern(
@@ -295,11 +301,11 @@ fn limits_shape_errors_and_factor_multiplication_remain_atomic() {
                 ..PatternOptions::default()
             }
         ),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(Some("max_vertices")))
     ));
     assert!(matches!(
         pattern.corrected_branch(&[true], DiagramLimits { max_vertices: 0 }),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(Some("max_vertices")))
     ));
     // Canonical isolated Y needs preparation+H+phase+H+projection = five operations.
     let limited = extract_measurement_pattern(
@@ -312,7 +318,7 @@ fn limits_shape_errors_and_factor_multiplication_remain_atomic() {
     .unwrap();
     assert!(matches!(
         limited.corrected_branch(&[true], DiagramLimits::default()),
-        Err(Error::ExtractionLimit)
+        Err(Error::ExtractionLimit(Some("max_operations")))
     ));
     let mut diagram = pattern.to_diagram(DiagramLimits::default()).unwrap();
     diagram

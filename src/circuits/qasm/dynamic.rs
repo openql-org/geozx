@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Classical registers, measurement, reset, and conditions.
 use super::{QasmLimits, Reader, Token, lex, line, operand, operation, read, syntax};
@@ -19,9 +19,9 @@ impl Reader {
                 let (name, length) = self.declaration(statement)?;
                 let known = self.classical.get_or_insert_default();
                 let start = known.values().map(|r| r.2).sum::<usize>();
-                let total = start.checked_add(length).ok_or(Error::ProgramLimit)?;
+                let total = start.checked_add(length).ok_or(Error::ProgramLimit(None))?;
                 if total > self.limits.program.max_qubits {
-                    return Err(Error::ProgramLimit);
+                    return Err(Error::ProgramLimit(Some("max_qubits")));
                 }
                 known.insert(name, (known.len(), start, length));
                 Ok(())

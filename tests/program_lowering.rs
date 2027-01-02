@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     circuit::Gate,
     diagram::{DiagramLimits, Operation},
@@ -205,7 +205,7 @@ fn ancilla_free_many_control_gates_match_basis_truth_tables_and_respect_limits()
                 ..limits
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_gates")))
     );
     assert_eq!(
         Program::from_operations(
@@ -216,7 +216,7 @@ fn ancilla_free_many_control_gates_match_basis_truth_tables_and_respect_limits()
                 ..limits
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_gates")))
     );
     let controls: Vec<_> = (0..63).collect();
     assert_eq!(
@@ -229,7 +229,7 @@ fn ancilla_free_many_control_gates_match_basis_truth_tables_and_respect_limits()
             }],
             limits
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(None))
     );
     assert!(
         Program::from_operations(
@@ -291,7 +291,7 @@ fn control_lowering_enforces_every_partial_expansion_budget() {
                     max_gates
                 }
             ),
-            Err(Error::ProgramLimit)
+            Err(Error::ProgramLimit(Some("max_gates")))
         );
     }
     let program = Program::from_operations(

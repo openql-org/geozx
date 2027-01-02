@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{graphlike::GraphLike, pauli_flow::*, *};
 use std::collections::BTreeMap;
 const LABELS: [Measurement; 6] = [
@@ -384,7 +384,7 @@ fn malformed_domains_certificates_and_resource_limits_are_distinct() {
             validate_pauli_flow(&graph, &labels, &cert, limits),
             xy_measurements(&graph, limits).map(|_| ()),
         ] {
-            assert!(result.is_ok() || result == Err(Error::PauliFlowLimit));
+            assert!(result.is_ok() || result == Err(Error::PauliFlowLimit(Some("max_work"))));
         }
     }
     let limits = PauliFlowLimits {
@@ -393,13 +393,16 @@ fn malformed_domains_certificates_and_resource_limits_are_distinct() {
     };
     assert_eq!(
         find_pauli_flow(&graph, &labels, limits),
-        Err(Error::PauliFlowLimit)
+        Err(Error::PauliFlowLimit(Some("max_vertices")))
     );
     assert_eq!(
         validate_pauli_flow(&graph, &labels, &cert, limits),
-        Err(Error::PauliFlowLimit)
+        Err(Error::PauliFlowLimit(Some("max_vertices")))
     );
-    assert_eq!(xy_measurements(&graph, limits), Err(Error::PauliFlowLimit));
+    assert_eq!(
+        xy_measurements(&graph, limits),
+        Err(Error::PauliFlowLimit(Some("max_vertices")))
+    );
     let (graph, ids, _) = open(1, 0, 0, 0);
     assert_eq!(
         find_pauli_flow(

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     Cyclotomic8 as C, Error, RationalPhase as P, circuit::Gate, generate::RandomProgram,
     program::*, rewrite::Verification, routing::*, simplify::*,
@@ -172,7 +172,7 @@ fn components_limits_and_verification_are_checked() {
         let mut exact = exact;
         exact.max_work = needed * part / 64;
         let error = route_blocks(&source, &map, exact).err();
-        assert_eq!(error, Some(Error::RoutingLimit), "{part}");
+        assert_eq!(error, Some(Error::RoutingLimit(Some("max_work"))), "{part}");
     }
     let mut enough = exact;
     enough.max_work = needed;

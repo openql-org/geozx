@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{circuit::Gate, program::Program, qasm::*, *};
 fn p(n: usize) -> Program {
     Program::new(n, vec![], Default::default()).unwrap()
@@ -126,28 +126,34 @@ fn magnitudes_zero_width_and_all_output_budgets_are_checked() {
         limits.program.max_gates = max;
         assert_eq!(
             write_qasm2_with_global_phase(&program, limits),
-            Err(Error::ProgramLimit)
+            Err(Error::ProgramLimit(Some("max_gates")))
         );
     }
     let mut limits = QasmLimits::default();
     limits.program.max_qubits = 0;
     assert_eq!(
         write_qasm2_with_global_phase(&program, limits),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_qubits")))
     );
-    for limits in [
-        QasmLimits {
-            max_bytes: 8,
-            ..Default::default()
-        },
-        QasmLimits {
-            max_tokens: 8,
-            ..Default::default()
-        },
+    for (limits, name) in [
+        (
+            QasmLimits {
+                max_bytes: 8,
+                ..Default::default()
+            },
+            "max_bytes",
+        ),
+        (
+            QasmLimits {
+                max_tokens: 8,
+                ..Default::default()
+            },
+            "max_tokens",
+        ),
     ] {
         assert_eq!(
             write_qasm2_with_global_phase(&program, limits),
-            Err(Error::QasmLimit)
+            Err(Error::QasmLimit(Some(name)))
         );
     }
     let mut limits = QasmLimits::default();

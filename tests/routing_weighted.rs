@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     circuit::Gate,
     program::{Program, ProgramLimits},
@@ -288,19 +288,25 @@ fn shape_resource_cost_boundaries_and_failures_are_explicit() {
         WeightedCouplingMap::new_directed(2, &[(0, 2, 1)], 0, Default::default()),
         Err(Error::InvalidQubit)
     ));
-    for limits in [
-        CouplingLimits {
-            max_qubits: 1,
-            max_edges: 2,
-        },
-        CouplingLimits {
-            max_qubits: 2,
-            max_edges: 0,
-        },
+    for (limits, name) in [
+        (
+            CouplingLimits {
+                max_qubits: 1,
+                max_edges: 2,
+            },
+            "max_qubits",
+        ),
+        (
+            CouplingLimits {
+                max_qubits: 2,
+                max_edges: 0,
+            },
+            "max_edges",
+        ),
     ] {
         assert!(matches!(
             WeightedCouplingMap::new(2, &[(0, 1, 0)], 0, limits),
-            Err(Error::RoutingLimit)
+            Err(Error::RoutingLimit(Some(n))) if n == name
         ));
     }
     let map =
@@ -328,31 +334,40 @@ fn shape_resource_cost_boundaries_and_failures_are_explicit() {
         o.routing.max_work = budget;
         assert!(matches!(
             route_weighted(&source, &map, o),
-            Err(Error::RoutingLimit)
+            Err(Error::RoutingLimit(Some("max_work")))
         ));
     }
     let mut o = options(PlacementPolicy::RestoreAtEnd);
     o.routing.max_work = work;
     assert!(route_weighted(&source, &map, o).is_ok());
-    for limits in [
-        ProgramLimits {
-            max_qubits: 2,
-            max_gates: 100,
-        },
-        ProgramLimits {
-            max_qubits: 3,
-            max_gates: 0,
-        },
-        ProgramLimits {
-            max_qubits: 3,
-            max_gates: 6,
-        },
+    for (limits, name) in [
+        (
+            ProgramLimits {
+                max_qubits: 2,
+                max_gates: 100,
+            },
+            "max_qubits",
+        ),
+        (
+            ProgramLimits {
+                max_qubits: 3,
+                max_gates: 0,
+            },
+            "max_gates",
+        ),
+        (
+            ProgramLimits {
+                max_qubits: 3,
+                max_gates: 6,
+            },
+            "max_gates",
+        ),
     ] {
         let mut o = options(PlacementPolicy::RestoreAtEnd);
         o.routing.limits = limits;
         assert!(matches!(
             route_weighted(&source, &map, o),
-            Err(Error::ProgramLimit)
+            Err(Error::ProgramLimit(Some(n))) if n == name
         ));
     }
     assert_eq!(source, before);

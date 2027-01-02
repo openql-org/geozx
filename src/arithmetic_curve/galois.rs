@@ -5,6 +5,7 @@
 use super::{
     AbelianField, ComplexEmbedding, LocalFactor, LocalSystem, Monodromy, PartialSum, primes,
 };
+use crate::error::within;
 use crate::{
     Error, EvaluationLimits, Result,
     category::Morphism,
@@ -48,9 +49,8 @@ impl<R: ComplexEmbedding + Clone + PartialEq> GaloisRepresentation<R> {
         let size = context.size(maps[0].source())?;
         let mut factors = [n, n, size, size, size].into_iter();
         let work = factors.try_fold(1usize, |w, k| w.checked_mul(k));
-        if work.is_none_or(|w| w > context.limits().max_work) {
-            return Err(Error::EvaluationLimit);
-        }
+        let limit = context.limits().max_work;
+        within(work, limit, "max_work", Error::EvaluationLimit)?;
         // The first sheet contains the unit one.
         let mut valid = maps[0] == LinearMap::identity(&maps[0].source(), context)?;
         for (g, map) in maps.iter().enumerate() {
@@ -142,15 +142,16 @@ impl<R: ComplexEmbedding + Clone + PartialEq> GaloisRepresentation<R> {
     pub fn local_system(&self, bound: u32) -> Result<LocalSystem<R>> {
         let rank = self.context.size(self.maps[0].source())?;
         let limit = self.context.limits().max_work;
-        let charged = |primes: usize| {
-            let step = rank.checked_pow(4)?;
-            let step = step.checked_add(self.field.modulus as usize)?;
-            let total = step.checked_mul(primes)?.checked_add(bound as usize)?;
-            (total <= limit).then_some(())
+        let charge = |primes: usize| {
+            let step = rank.checked_pow(4);
+            let step = step.and_then(|n| n.checked_add(self.field.modulus as usize));
+            let total = step.and_then(|n| n.checked_mul(primes));
+            let total = total.and_then(|n| n.checked_add(bound as usize));
+            within(total, limit, "max_work", Error::EvaluationLimit)
         };
-        charged(0).ok_or(Error::EvaluationLimit)?;
+        charge(0)?;
         let primes = primes(bound);
-        charged(primes.len()).ok_or(Error::EvaluationLimit)?;
+        charge(primes.len())?;
         let factors = primes.iter().map(|&p| self.factor(p));
         Ok(LocalSystem::from_factors(factors.collect::<Result<_>>()?))
     }

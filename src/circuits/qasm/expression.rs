@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Exact OpenQASM 2 parameter expressions: rational numbers and rational multiples of pi.
 use super::{Token, syntax};
@@ -143,7 +143,7 @@ pub(super) fn angle(tokens: &[Token], names: &BTreeMap<String, A>) -> Result<A> 
     }
     // Bounds the recursion in nested parentheses.
     if tokens.iter().filter(|t| t.text == "(").count() > 64 {
-        return Err(Error::QasmLimit);
+        return Err(Error::QasmLimit(None));
     }
     let mut parser = Parser {
         tokens,

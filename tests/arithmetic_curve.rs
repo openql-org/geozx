@@ -208,12 +208,12 @@ fn fiber_products_have_compositum_components() {
         trivial.fiber_product(&eighth, 8).unwrap(),
         (1, eighth.clone())
     );
-    let limit = Err(Error::EvaluationLimit);
+    let limit = Err(Error::EvaluationLimit(Some("max_modulus")));
     assert_eq!(gauss.fiber_product(&five, 19), limit);
     let large = |n| AbelianField::new(n, &[], 70_000).unwrap();
     assert_eq!(
         large(65_537).fiber_product(&large(65_536), u32::MAX),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(None))
     );
 }
 #[test]
@@ -221,7 +221,10 @@ fn invalid_fields_and_limits_are_rejected() {
     let new = |n, fixing: &[u32], max| AbelianField::new(n, fixing, max);
     assert_eq!(new(0, &[], 9), Err(Error::InvalidNumberField));
     assert_eq!(new(9, &[2, 3], 9), Err(Error::InvalidNumberField));
-    assert_eq!(new(9, &[2], 8), Err(Error::EvaluationLimit));
+    assert_eq!(
+        new(9, &[2], 8),
+        Err(Error::EvaluationLimit(Some("max_modulus")))
+    );
     assert_eq!(new(9, &[2], 9).unwrap().degree(), 1);
     let gauss = field(4, &[]);
     for composite in [0, 1, 15] {
@@ -238,7 +241,7 @@ fn invalid_fields_and_limits_are_rejected() {
     // Norms 2, 4, 8 over two, 5 twice, and 9.
     assert_eq!(limited(26).unwrap().len(), 6);
     for work in [25, 9] {
-        assert_eq!(limited(work), Err(Error::EvaluationLimit));
+        assert_eq!(limited(work), Err(Error::EvaluationLimit(Some("max_work"))));
     }
     assert!(gauss.returns(1, limits()).unwrap().is_empty());
 }
@@ -505,7 +508,14 @@ fn matrix_limits_and_scales_are_checked() {
     // Four entries and then one for the pivots, one trial divisor, and six for the roots.
     assert!(limited(4, 12).is_ok());
     for (entries, work) in [(3, 12), (4, 11), (4, 5), (4, 4), (4, 3)] {
-        assert_eq!(limited(entries, work), Err(Error::EvaluationLimit));
+        let name = match entries {
+            3 => "max_entries",
+            _ => "max_work",
+        };
+        assert_eq!(
+            limited(entries, work),
+            Err(Error::EvaluationLimit(Some(name)))
+        );
     }
     let zero = matrix(1, &[C::ZERO]);
     let new = |tensor: &Tensor<C>| CutPrices::new(tensor, &[true, false], limits());

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Atomic, bounded translation of gate operations into normalized ZX diagrams.
 use crate::construction::{Patch, Wire};
+use crate::error::within;
 use crate::lowering::Lowering;
 use crate::{
     EdgeId, EdgeKind, Error, EuclideanSpace, GlobalFactor, Graph, NodeId, NodeKind, Port,
@@ -165,13 +166,9 @@ pub struct DiagramBuilder {
 }
 impl DiagramBuilder {
     pub fn new(space: EuclideanSpace, sites: Vec<SiteId>, limits: DiagramLimits) -> Result<Self> {
-        if sites
-            .len()
-            .checked_mul(2)
-            .is_none_or(|n| n > limits.max_vertices)
-        {
-            return Err(Error::ConstructionLimit);
-        }
+        let limit = Error::ConstructionLimit;
+        let vertices = sites.len().checked_mul(2);
+        within(vertices, limits.max_vertices, "max_vertices", limit)?;
         let circuit = Circuit::new(space, sites)?;
         let next_qubit = circuit.sites().len();
         let mut wires = BTreeMap::new();
@@ -280,7 +277,7 @@ impl<'a> Planner<'a> {
             .checked_add(self.patch.nodes.len())
             .is_none_or(|n| n >= self.limits.max_vertices)
         {
-            return Err(Error::ConstructionLimit);
+            return Err(Error::ConstructionLimit(Some("max_vertices")));
         }
         let id = NodeId(self.patch.next_node);
         self.patch.next_node = self

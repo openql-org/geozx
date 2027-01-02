@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     cli::{CliError, run},
     qasm::{QasmLimits, read_qasm2},
@@ -187,11 +187,14 @@ fn malformed_arguments_limits_and_input_never_produce_partial_circuits() {
         vec!["route", "--coupling", "0:1:12345", "--max-bytes", "1"],
     ] {
         let (out, _, r) = call(&args, INPUT);
-        assert!(matches!(r, Err(CliError::Core(Error::QasmLimit))));
+        assert!(matches!(
+            r,
+            Err(CliError::Core(Error::QasmLimit(Some("max_bytes"))))
+        ));
         assert!(out.is_empty());
     }
     let (out, _, r) = call(&["inspect", "--max-bytes", &usize::MAX.to_string()], INPUT);
-    assert!(matches!(r, Err(CliError::Core(Error::QasmLimit))));
+    assert!(matches!(r, Err(CliError::Core(Error::QasmLimit(None)))));
     assert!(out.is_empty());
     let (out, _, r) = call(&["inspect"], "not qasm");
     let position = |e: &CliError| match e {
@@ -204,12 +207,15 @@ fn malformed_arguments_limits_and_input_never_produce_partial_circuits() {
         &["matrix", "--approximate", "--max-bytes", "100"],
         "OPENQASM 2.0; qreg q[2];",
     );
-    assert!(matches!(r, Err(CliError::Core(Error::QasmLimit))));
+    assert!(matches!(
+        r,
+        Err(CliError::Core(Error::QasmLimit(Some("max_bytes"))))
+    ));
     assert!(out.is_empty());
     let coupling = vec!["0:1:1"; 16385].join(",");
     assert!(matches!(
         call(&["route", "--coupling", &coupling], INPUT).2,
-        Err(CliError::Core(Error::RoutingLimit))
+        Err(CliError::Core(Error::RoutingLimit(Some("max_edges"))))
     ));
 }
 struct Fails;
@@ -339,7 +345,10 @@ fn compare_amplitude_random_and_link_report_exact_results() {
     let random = ok(&args, "");
     let narrow = [&args[..], &["--max-qubits", "2"]].concat();
     let (_, _, result) = call(&narrow, "");
-    assert!(matches!(result, Err(CliError::Core(Error::ProgramLimit))));
+    assert!(matches!(
+        result,
+        Err(CliError::Core(Error::ProgramLimit(Some("max_qubits"))))
+    ));
     assert_eq!(random, ok(&args, ""));
     assert_eq!(
         read_qasm2(&random, Default::default())
@@ -447,7 +456,10 @@ fn ancillas_and_third_order_reduction_are_available() {
         &["inspect", "--ancillas", "1", "--max-qubits", "4"],
         &source,
     );
-    assert!(matches!(result, Err(CliError::Core(Error::ProgramLimit))));
+    assert!(matches!(
+        result,
+        Err(CliError::Core(Error::ProgramLimit(Some("max_qubits"))))
+    ));
     let plain = ok(&["inspect"], &source);
     let wide = ok(&["inspect", "--ancillas", "1"], &source);
     assert!(plain.contains("\"qubits\":4") && wide.contains("\"qubits\":5"));
@@ -595,7 +607,9 @@ fn circuits_with_measurement_are_inspected_compared_and_drawn() {
     let result = call(&small, &teleport).2;
     assert!(matches!(
         result,
-        Err(CliError::Core(Error::ConstructionLimit))
+        Err(CliError::Core(Error::ConstructionLimit(Some(
+            "max_vertices"
+        ))))
     ));
     for args in [vec!["optimize"], vec!["inspect", "--ancillas", "1"]] {
         let error = call(&args, &teleport).2.unwrap_err();

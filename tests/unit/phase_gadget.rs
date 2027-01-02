@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::*;
 #[test]
 fn a_non_phase_gate_cannot_enter_the_internal_phase_block() {
@@ -98,6 +98,6 @@ fn candidate_gate_limits_are_distinct_from_work_exhaustion() {
     };
     assert_eq!(
         block(2, &[cx], &mut sink, &mut Work(0)),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_work")))
     );
 }

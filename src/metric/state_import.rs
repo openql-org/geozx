@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::{CutState, StateKind};
+use crate::error::within;
 use crate::{
     BinaryMatrix, EdgeKind, Error, Graph, NodeKind, RankLimits, RationalPhase as P, Result,
     disjoint_set::Union,
@@ -12,21 +13,16 @@ pub(super) fn from_graph(graph: &Graph, limits: RankLimits) -> Result<CutState> 
     if !graph.inputs().is_empty() || graph.scalar() == crate::Cyclotomic8::ZERO {
         return Err(Error::InvalidGraphState);
     }
-    let ports = graph.edge_count().checked_mul(2).ok_or(Error::RankLimit)?;
-    let entries = graph
-        .outputs()
-        .len()
-        .checked_mul(graph.outputs().len())
-        .ok_or(Error::RankLimit)?;
+    let outputs = graph.outputs().len();
+    let bounded = |n| within(n, limits.max_entries, "max_entries", Error::RankLimit);
+    let ports = bounded(graph.edge_count().checked_mul(2))?;
+    bounded(outputs.checked_mul(outputs))?;
     let work = graph
         .node_count()
         .checked_add(graph.edge_count())
-        .and_then(|n| n.checked_add(graph.outputs().len()))
-        .and_then(|n| n.checked_mul(ports.saturating_add(1)))
-        .ok_or(Error::RankLimit)?;
-    if ports > limits.max_entries || entries > limits.max_entries || work > limits.max_work {
-        return Err(Error::RankLimit);
-    }
+        .and_then(|n| n.checked_add(outputs))
+        .and_then(|n| n.checked_mul(ports.saturating_add(1)));
+    within(work, limits.max_work, "max_work", Error::RankLimit)?;
     let mut union = Union::new(ports);
     let mut legs: BTreeMap<_, Vec<usize>> = graph.nodes().map(|(id, _)| (id, vec![])).collect();
     let mut h = vec![];

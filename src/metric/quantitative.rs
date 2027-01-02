@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! A bounded comparison model in the style of quantitative monoidal algebra: exact semantics
 //! and numerical costs remain distinct.
@@ -97,7 +97,7 @@ fn same_interface(a: &Graph, b: &Graph) -> Result<bool> {
 fn evaluation_unavailable(error: &Error) -> bool {
     matches!(
         error,
-        Error::UnsupportedPhase | Error::EvaluationLimit | Error::ArithmeticOverflow
+        Error::UnsupportedPhase | Error::EvaluationLimit(_) | Error::ArithmeticOverflow
     )
 }
 fn evaluation_relation(

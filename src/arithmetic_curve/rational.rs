@@ -98,7 +98,7 @@ impl ProjectiveHeight {
     pub fn new(tensor: &Tensor<Rational>, limits: EvaluationLimits) -> Result<Self> {
         let data = tensor.data();
         if data.len() > limits.max_entries {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_entries")));
         }
         let overflow = Error::ArithmeticOverflow;
         let mut denominator = 1i128;

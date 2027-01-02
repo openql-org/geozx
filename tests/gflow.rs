@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     extraction::{ExtractionOptions, extract_certified},
     gflow::*,
@@ -148,20 +148,29 @@ fn invalid_certificates_limits_and_no_flow_are_distinct() {
             Err(Error::InvalidGFlow)
         );
     }
-    for limits in [
-        GFlowLimits {
-            max_vertices: 2,
-            ..GFlowLimits::default()
-        },
-        GFlowLimits {
-            max_work: 0,
-            ..GFlowLimits::default()
-        },
+    for (limits, name) in [
+        (
+            GFlowLimits {
+                max_vertices: 2,
+                ..GFlowLimits::default()
+            },
+            "max_vertices",
+        ),
+        (
+            GFlowLimits {
+                max_work: 0,
+                ..GFlowLimits::default()
+            },
+            "max_work",
+        ),
     ] {
-        assert_eq!(find_gflow(&graph, limits), Err(Error::GFlowLimit));
+        assert_eq!(
+            find_gflow(&graph, limits),
+            Err(Error::GFlowLimit(Some(name)))
+        );
         assert_eq!(
             validate_gflow(&graph, &certificate, limits),
-            Err(Error::GFlowLimit)
+            Err(Error::GFlowLimit(Some(name)))
         );
     }
     let (graph, _) = open(2, 0);

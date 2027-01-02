@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Tensor networks with arbitrary finite dimensions whose tensors have sites.
 //!
 //! Coefficients come from any exact integral domain, so one placed network can be
 //! evaluated in characteristic zero and after reduction at a prime. Positions affect
 //! realization cost only, never the contracted tensor.
+use crate::error::within;
 use crate::{
     Cyclotomic8 as C, EdgeKind, Error, EuclideanSpace, EvaluationLimits, Graph, NodeKind, Result,
     SiteId, WireCost,
@@ -19,7 +20,7 @@ use std::collections::BTreeMap;
 pub(crate) fn volume(dimensions: impl IntoIterator<Item = usize>) -> Result<usize> {
     let mut dimensions = dimensions.into_iter();
     let product = dimensions.try_fold(1usize, |v, d| v.checked_mul(d));
-    product.ok_or(Error::EvaluationLimit)
+    product.ok_or(Error::EvaluationLimit(None))
 }
 
 /// Dense row-major components; the first axis varies slowest.
@@ -90,7 +91,9 @@ impl<T: Clone + PartialEq> Tensor<T> {
                 if row[column] == zero {
                     continue;
                 }
-                work = work.checked_sub(width).ok_or(Error::EvaluationLimit)?;
+                work = work
+                    .checked_sub(width)
+                    .ok_or(Error::EvaluationLimit(Some("max_work")))?;
                 let scale = ring.mul(&row[column], &minus)?;
                 for (x, y) in row.iter_mut().zip(&source) {
                     *x = ring.add(&ring.mul(x, &source[column])?, &ring.mul(y, &scale)?)?;
@@ -236,7 +239,7 @@ impl<R: Ring> TensorNetwork<R> {
     /// the open legs in order. `max_edges` bounds bonds and `max_entries` each tensor.
     pub fn contract(&self, limits: EvaluationLimits) -> Result<Tensor<R::Element>> {
         if self.bonds.len() > limits.max_edges {
-            return Err(Error::EvaluationLimit);
+            return Err(Error::EvaluationLimit(Some("max_edges")));
         }
         let mut names = BTreeMap::new();
         for (name, legs) in self.bonds.iter().enumerate() {
@@ -271,7 +274,9 @@ impl<R: Ring> TensorNetwork<R> {
             let mut best = None;
             for a in 0..parts.len() {
                 for b in a + 1..parts.len() {
-                    work = work.checked_sub(1).ok_or(Error::EvaluationLimit)?;
+                    work = work
+                        .checked_sub(1)
+                        .ok_or(Error::EvaluationLimit(Some("max_work")))?;
                     let shared = parts[a].labels.iter().any(|l| parts[b].labels.contains(l));
                     let size = volume(parts[a].remaining(&parts[b]).into_iter().map(|(_, d)| d));
                     // Outer products only remain when nothing is connected.
@@ -357,11 +362,15 @@ fn multiply<R: Ring>(
     let dimensions: Vec<_> = kept.iter().map(|l| all[l]).collect();
     let entries = volume(dimensions.iter().copied())?;
     let inner = volume(summed.iter().map(|l| all[l]))?;
-    let cost = entries.checked_mul(inner).ok_or(Error::EvaluationLimit)?;
+    let cost = entries
+        .checked_mul(inner)
+        .ok_or(Error::EvaluationLimit(None))?;
     if entries > max_entries {
-        return Err(Error::EvaluationLimit);
+        return Err(Error::EvaluationLimit(Some("max_entries")));
     }
-    *work = work.checked_sub(cost).ok_or(Error::EvaluationLimit)?;
+    *work = work
+        .checked_sub(cost)
+        .ok_or(Error::EvaluationLimit(Some("max_work")))?;
     let steps = |labels: &[usize]| -> Vec<(usize, usize, usize)> {
         let step = |&l: &usize| (all[&l], a.stride(l), b.stride(l));
         labels.iter().map(step).collect()
@@ -414,7 +423,7 @@ impl TensorNetwork<CyclotomicRing> {
                 NodeKind::ZSpider | NodeKind::XSpider => {
                     let size = volume(std::iter::repeat_n(2, degree))?;
                     if size > limits.max_entries {
-                        return Err(Error::EvaluationLimit);
+                        return Err(Error::EvaluationLimit(Some("max_entries")));
                     }
                     let phase = node.phase.unwrap_or(crate::RationalPhase::ZERO);
                     let phase = C::from_phase(phase)?;
@@ -501,9 +510,10 @@ impl PlacedState {
         let factors = tensor.dimensions.len();
         let cuts = u32::try_from(factors.saturating_sub(1)).ok();
         let cuts = cuts.and_then(|n| 1usize.checked_shl(n));
-        let cuts = cuts.filter(|&cuts| cuts <= limits.max_entries);
+        let limit = Error::EvaluationLimit;
+        let cuts = within(cuts, limits.max_entries, "max_entries", limit)?;
         let mut ranks = vec![];
-        for cut in 0..cuts.ok_or(Error::EvaluationLimit)? {
+        for cut in 0..cuts {
             let side = (0..factors).map(|j| j > 0 && cut >> (j - 1) & 1 == 1);
             let side: Vec<_> = side.collect();
             // Ring elements need not be reduced, so zero is decided by the rank.

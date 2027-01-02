@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Gate counts whose expected values follow from identities between gates.
 //! Each identity is first checked exactly on matrices, then the count is compared.
@@ -222,7 +222,7 @@ fn blocks_pass_gates_on_other_wires_and_keep_other_phases() {
         ..Default::default()
     };
     let result = reduce_t_count(&source, narrow).map(|_| ());
-    assert_eq!(result, Err(Error::ProgramLimit));
+    assert_eq!(result, Err(Error::ProgramLimit(Some("max_qubits"))));
 }
 #[test]
 fn an_exhausted_search_still_returns_an_exact_result() {
@@ -417,7 +417,7 @@ fn ancillas_and_borrowed_wires_give_exact_gates_without_fine_phases() {
     ] {
         assert_eq!(lower(&[gate], 1), Err(Error::InvalidQubit));
     }
-    assert_eq!(lower(&[], usize::MAX), Err(Error::ProgramLimit));
+    assert_eq!(lower(&[], usize::MAX), Err(Error::ProgramLimit(None)));
     let source =
         "OPENQASM 2.0; include \"qelib1.inc\"; qreg q[4]; h q[0]; mcx q[0],q[1],q[2],q[3];";
     let read = |ancillas| read_qasm2_with_ancillas(source, QasmLimits::default(), ancillas);

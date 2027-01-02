@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -295,10 +295,10 @@ fn invalid_products_and_limits_are_typed() {
     };
     assert!(y.tensor(&CyclotomicRing, tight(4)).is_ok());
     let short = y.tensor(&CyclotomicRing, tight(3));
-    assert_eq!(short, Err(Error::EvaluationLimit));
+    assert_eq!(short, Err(Error::EvaluationLimit(Some("max_entries"))));
     let huge = product(LINE, &[(usize::MAX, &[0, 1]), (2, &[0, 1])]);
     let rank = huge.cut_rank(&[true, false, true, false]);
-    assert_eq!(rank, Err(Error::EvaluationLimit));
+    assert_eq!(rank, Err(Error::EvaluationLimit(None)));
 
     let one = rationals(&[2, 2], &[(1, 0), (0, 0), (0, 0), (1, 0)]);
     let flat = rationals(&[4], &[(1, 0); 4]);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -193,24 +193,33 @@ fn extraction_reports_limits_stalls_and_unsupported_shapes() {
     let space = Graph::default().space().clone();
     let c = Circuit::new(space, vec![p]).unwrap();
     let gl = normalize(c.graph(), GraphLikeLimits::default(), exact()).unwrap();
-    for options in [
-        ExtractionOptions {
-            max_vertices: 0,
-            ..ExtractionOptions::default()
-        },
-        ExtractionOptions {
-            max_work: 0,
-            ..ExtractionOptions::default()
-        },
+    for (options, name) in [
+        (
+            ExtractionOptions {
+                max_vertices: 0,
+                ..ExtractionOptions::default()
+            },
+            "max_vertices",
+        ),
+        (
+            ExtractionOptions {
+                max_work: 0,
+                ..ExtractionOptions::default()
+            },
+            "max_work",
+        ),
     ] {
-        assert!(matches!(extract(&gl, options), Err(Error::ExtractionLimit)));
+        assert!(matches!(extract(&gl, options), Err(Error::ExtractionLimit(Some(n))) if n == name));
     }
     // The gate budget covers pairs of H gates that cancel later; a wire has no gate.
     let options = ExtractionOptions {
         max_gates: 0,
         ..ExtractionOptions::default()
     };
-    assert!(matches!(extract(&gl, options), Err(Error::ExtractionLimit)));
+    assert!(matches!(
+        extract(&gl, options),
+        Err(Error::ExtractionLimit(Some("max_gates")))
+    ));
     let wire = extract(&gl, ExtractionOptions::default()).unwrap();
     assert!(wire.gates().is_empty());
     let mut g = Graph::default();
@@ -276,7 +285,7 @@ fn all_gate_budget_boundaries_and_work_limits_are_enforced() {
                     ..ExtractionOptions::default()
                 }
             ),
-            Err(Error::ExtractionLimit)
+            Err(Error::ExtractionLimit(Some("max_gates")))
         ));
     }
     assert!(
@@ -302,7 +311,10 @@ fn all_gate_budget_boundaries_and_work_limits_are_enforced() {
     let enough = (0..10_000).find(|&work| with_work(work).is_ok()).unwrap();
     assert!(enough > gl.graph().node_count());
     for work in 0..enough {
-        assert!(matches!(with_work(work), Err(Error::ExtractionLimit)));
+        assert!(matches!(
+            with_work(work),
+            Err(Error::ExtractionLimit(Some("max_work")))
+        ));
     }
     assert_eq!(with_work(enough).unwrap().gates(), full.gates());
     let unverified = extract(
@@ -338,7 +350,7 @@ fn extracted_program_retains_scalar_and_requires_explicit_geometry_forgetting() 
             max_qubits: 0,
             max_gates: 0
         }),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_qubits")))
     ));
     let mut space = EuclideanSpace::new(1);
     let site = space.add_site(Point::new(vec![1.]).unwrap()).unwrap();

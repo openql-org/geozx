@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use super::{CouplingLimits, CouplingMap};
 use crate::{Error, Result, circuit::Gate, program::Program};
 use std::collections::BTreeMap;
@@ -36,9 +36,7 @@ impl WeightedCouplingMap {
         limits: CouplingLimits,
         undirected: bool,
     ) -> Result<Self> {
-        if qubits > limits.max_qubits || edges.len() > limits.max_edges {
-            return Err(Error::RoutingLimit);
-        }
+        limits.check(qubits, edges.len())?;
         let pairs: Vec<_> = edges.iter().map(|&(a, b, _)| (a, b)).collect();
         let map = if undirected {
             CouplingMap::new(qubits, &pairs, limits)?

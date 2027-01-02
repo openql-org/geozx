@@ -94,7 +94,9 @@ pub(super) fn phases(polynomial: &[Cyclotomic8], max_work: usize) -> Result<Vec<
         } else {
             m
         };
-        work = work.checked_sub(cost).ok_or(Error::EvaluationLimit)?;
+        work = work
+            .checked_sub(cost)
+            .ok_or(Error::EvaluationLimit(Some("max_work")))?;
         if units > 4 * degree {
             continue;
         }

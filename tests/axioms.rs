@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     rewrite::{SemanticVerification, Verification, axiom::*},
     *,
@@ -483,10 +483,10 @@ fn wrong_occurrences_limits_and_parameters_are_rejected() {
     // Four hosts for the first node, and four more below its one match.
     assert_eq!(find_occurrences(&source, step, 9, 8).unwrap().len(), 1);
     let short = find_occurrences(&source, step, 9, 7);
-    assert_eq!(short, Err(Error::GraphLikeLimit));
+    assert_eq!(short, Err(Error::GraphLikeLimit(Some("max_work"))));
     assert_eq!(
         same_diagram(&source, &source, 1),
-        Err(Error::GraphLikeLimit)
+        Err(Error::GraphLikeLimit(Some("max_work")))
     );
     let tight = Verification::Exact(EvaluationLimits {
         max_edges: 0,
@@ -494,7 +494,7 @@ fn wrong_occurrences_limits_and_parameters_are_rejected() {
     });
     let mut graph = source.clone();
     let result = apply(&mut graph, step, &good, tight);
-    assert_eq!(result, Err(Error::EvaluationLimit));
+    assert_eq!(result, Err(Error::EvaluationLimit(Some("max_edges"))));
     assert_eq!(graph, source);
 }
 #[test]

@@ -7,16 +7,16 @@ fn every_error_code_is_its_variant_name_without_payload() {
     for (error, expected) in [
         (ZeroDenominator, "ZeroDenominator"),
         (UnsupportedPhase, "UnsupportedPhase"),
-        (EvaluationLimit, "EvaluationLimit"),
-        (RankLimit, "RankLimit"),
-        (StabilizerLimit, "StabilizerLimit"),
+        (EvaluationLimit(Some("max_work")), "EvaluationLimit"),
+        (RankLimit(Some("max_work")), "RankLimit"),
+        (StabilizerLimit(Some("max_work")), "StabilizerLimit"),
         (
             UnsupportedStabilizerOperation,
             "UnsupportedStabilizerOperation",
         ),
         (ImpossibleMeasurement, "ImpossibleMeasurement"),
         (InvalidStabilizerState, "InvalidStabilizerState"),
-        (SpectrumLimit, "SpectrumLimit"),
+        (SpectrumLimit(Some("max_work")), "SpectrumLimit"),
         (InvalidBinaryMatrix, "InvalidBinaryMatrix"),
         (InvalidGraphState, "InvalidGraphState"),
         (DependentGenerators, "DependentGenerators"),
@@ -51,30 +51,30 @@ fn every_error_code_is_its_variant_name_without_payload() {
         (InvalidPhase, "InvalidPhase"),
         (InvalidQubit, "InvalidQubit"),
         (InvalidClassicalBit, "InvalidClassicalBit"),
-        (GFlowLimit, "GFlowLimit"),
-        (PauliFlowLimit, "PauliFlowLimit"),
+        (GFlowLimit(Some("max_work")), "GFlowLimit"),
+        (PauliFlowLimit(Some("max_work")), "PauliFlowLimit"),
         (InvalidPauliFlow, "InvalidPauliFlow"),
         (InvalidMeasurementLabels, "InvalidMeasurementLabels"),
         (InvalidGFlow, "InvalidGFlow"),
         (NoGFlow, "NoGFlow"),
         (NoPauliFlow, "NoPauliFlow"),
-        (RoutingLimit, "RoutingLimit"),
+        (RoutingLimit(Some("max_work")), "RoutingLimit"),
         (NoRoute, "NoRoute"),
-        (ProgramLimit, "ProgramLimit"),
+        (ProgramLimit(Some("max_work")), "ProgramLimit"),
         (InvalidProgram, "InvalidProgram"),
         (UnsupportedProgramOperation, "UnsupportedProgramOperation"),
         (InvalidPhaseGadget, "InvalidPhaseGadget"),
         (NumericalOverflow, "NumericalOverflow"),
         (NumericalPrecisionLoss, "NumericalPrecisionLoss"),
-        (ConstructionLimit, "ConstructionLimit"),
-        (QasmLimit, "QasmLimit"),
+        (ConstructionLimit(Some("max_work")), "ConstructionLimit"),
+        (QasmLimit(Some("max_work")), "QasmLimit"),
         (UnsupportedQasm, "UnsupportedQasm"),
         (QasmSyntax { offset: 17 }, "QasmSyntax"),
         (NotGraphLike, "NotGraphLike"),
-        (GraphLikeLimit, "GraphLikeLimit"),
+        (GraphLikeLimit(Some("max_work")), "GraphLikeLimit"),
         (InvalidGraphRewrite, "InvalidGraphRewrite"),
         (ExtractionStalled, "ExtractionStalled"),
-        (ExtractionLimit, "ExtractionLimit"),
+        (ExtractionLimit(Some("max_work")), "ExtractionLimit"),
         (StaleRewriteMatch, "StaleRewriteMatch"),
         (RewriteInvariantViolation, "RewriteInvariantViolation"),
         (SemanticMismatch, "SemanticMismatch"),
@@ -85,8 +85,8 @@ fn every_error_code_is_its_variant_name_without_payload() {
         (InvalidPresentation, "InvalidPresentation"),
         (InvalidUnit, "InvalidUnit"),
         (InvalidYangBaxterOperator, "InvalidYangBaxterOperator"),
-        (TopologyLimit, "TopologyLimit"),
-        (InterchangeLimit, "InterchangeLimit"),
+        (TopologyLimit(Some("max_work")), "TopologyLimit"),
+        (InterchangeLimit(Some("max_work")), "InterchangeLimit"),
         (InterchangeSyntax { offset: 3 }, "InterchangeSyntax"),
         (InvalidAnnealingSettings, "InvalidAnnealingSettings"),
         (InvalidTensorNetwork, "InvalidTensorNetwork"),
@@ -111,4 +111,15 @@ fn every_error_code_is_its_variant_name_without_payload() {
     for offset in [0, usize::MAX] {
         assert_eq!(QasmSyntax { offset }.code(), "QasmSyntax");
     }
+}
+#[test]
+fn errors_name_the_limit_to_raise() {
+    let work = Error::EvaluationLimit(Some("max_work"));
+    assert_eq!(work.limit(), Some("max_work"));
+    assert_eq!(work.to_string(), "EvaluationLimit (max_work)");
+    let size = Error::EvaluationLimit(None);
+    assert_eq!((size.limit(), size.code()), (None, "EvaluationLimit"));
+    assert_eq!(size.to_string(), "EvaluationLimit");
+    assert_eq!(Error::InvalidQubit.limit(), None);
+    assert_eq!(Error::InvalidQubit.to_string(), "InvalidQubit");
 }

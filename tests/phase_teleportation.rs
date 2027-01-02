@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{
@@ -156,8 +156,14 @@ fn teleportation_errors_are_typed() {
         },
         ..base
     };
-    assert_eq!(run(with(1, 9)), Err(Error::GraphLikeLimit));
-    assert_eq!(run(with(1000, 0)), Err(Error::ProgramLimit));
+    assert_eq!(
+        run(with(1, 9)),
+        Err(Error::GraphLikeLimit(Some("max_work")))
+    );
+    assert_eq!(
+        run(with(1000, 0)),
+        Err(Error::ProgramLimit(Some("max_gates")))
+    );
     let symbolic = program(1, vec![z(0, p(1, 3)), z(0, p(1, 3))]);
     let result = teleport_phases(&symbolic, base).map(|_| ());
     assert_eq!(result, Err(Error::UnsupportedPhase));

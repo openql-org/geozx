@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 //! The angle axioms and the minimal rulesets.
 #[path = "common/axioms.rs"]
 mod axioms;
@@ -147,14 +147,14 @@ fn euler_equations_are_decided_exactly() {
         [phase(1, 1 << 40), ZERO, ZERO],
         [phase(1, 1009), ZERO, phase(1, 1013)],
     ] {
-        assert_eq!(Axiom::euler_zxz(alpha), Err(Error::EvaluationLimit));
+        assert_eq!(Axiom::euler_zxz(alpha), Err(Error::EvaluationLimit(None)));
     }
     let explicit = Axiom::EulerZxz {
         alpha: [phase(1, 65_537), ZERO, phase(1, 65_539)],
         beta: [ZERO; 3],
         gamma: ZERO,
     };
-    assert_eq!(explicit.equation(), Err(Error::EvaluationLimit));
+    assert_eq!(explicit.equation(), Err(Error::EvaluationLimit(None)));
 }
 #[test]
 fn angle_axioms_replace_subdiagrams_in_both_directions() {

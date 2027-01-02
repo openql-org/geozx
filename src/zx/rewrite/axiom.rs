@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Axioms of published complete ZX-calculi as audited replacements of subdiagrams in
 //! either direction, and recorded derivations.
@@ -606,7 +606,10 @@ impl Search<'_> {
             return Ok(visit(chosen));
         }
         for k in 0..self.hosts.len() {
-            self.work = self.work.checked_sub(1).ok_or(Error::GraphLikeLimit)?;
+            self.work = self
+                .work
+                .checked_sub(1)
+                .ok_or(Error::GraphLikeLimit(Some("max_work")))?;
             let id = self.hosts[k];
             if !chosen.contains(&id) && (self.fits)(chosen, id) {
                 chosen.push(id);

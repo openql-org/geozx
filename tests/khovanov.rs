@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 use geozx::{
     Error,
     algebra::{laurent::Laurent, ring::PrimeField},
@@ -93,10 +93,10 @@ fn homology_budgets_fail_without_a_partial_result() {
     let enough = enough.unwrap();
     for work in (0..enough).step_by(7).chain([enough - 1]) {
         let result = khovanov_homology(&trefoil, field, &tight(work));
-        assert_eq!(result, Err(Error::TopologyLimit));
+        assert_eq!(result, Err(Error::TopologyLimit(Some("max_work"))));
     }
     for wide in [close(2, &[1; 70]), close(64, &[])] {
         let result = khovanov_homology(&wide, field, &limits);
-        assert_eq!(result, Err(Error::TopologyLimit));
+        assert_eq!(result, Err(Error::TopologyLimit(None)));
     }
 }

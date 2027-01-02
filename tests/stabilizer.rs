@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{circuit::Gate, program::*, stabilizer::*, *};
@@ -303,19 +303,25 @@ fn invalid_operations_scalars_and_limits_never_partially_modify_state() {
     assert_eq!(state.expectation(&[]), Err(Error::ShapeMismatch));
     assert_eq!(state.postselect(&[], false), Err(Error::ShapeMismatch));
     assert_eq!(state, before);
-    for limits in [
-        StabilizerLimits {
-            max_qubits: 0,
-            max_work: 100,
-        },
-        StabilizerLimits {
-            max_qubits: 1,
-            max_work: 3,
-        },
+    for (limits, name) in [
+        (
+            StabilizerLimits {
+                max_qubits: 0,
+                max_work: 100,
+            },
+            "max_qubits",
+        ),
+        (
+            StabilizerLimits {
+                max_qubits: 1,
+                max_work: 3,
+            },
+            "max_work",
+        ),
     ] {
         assert!(matches!(
             StabilizerState::zero(1, limits),
-            Err(Error::StabilizerLimit)
+            Err(Error::StabilizerLimit(Some(n))) if n == name
         ));
     }
     assert!(matches!(
@@ -326,7 +332,7 @@ fn invalid_operations_scalars_and_limits_never_partially_modify_state() {
                 max_work: usize::MAX
             }
         ),
-        Err(Error::StabilizerLimit)
+        Err(Error::StabilizerLimit(None))
     ));
     let mut small = StabilizerState::zero(
         1,
@@ -337,11 +343,26 @@ fn invalid_operations_scalars_and_limits_never_partially_modify_state() {
     )
     .unwrap();
     let snapshot = small.clone();
-    assert_eq!(small.apply(Gate::H(0)), Err(Error::StabilizerLimit));
-    assert_eq!(small.apply_pauli(0, Pauli::X), Err(Error::StabilizerLimit));
-    assert_eq!(small.postselect_z(0, false), Err(Error::StabilizerLimit));
-    assert_eq!(small.expectation(&[Pauli::Z]), Err(Error::StabilizerLimit));
-    assert_eq!(small.equivalent(&small), Err(Error::StabilizerLimit));
+    assert_eq!(
+        small.apply(Gate::H(0)),
+        Err(Error::StabilizerLimit(Some("max_work")))
+    );
+    assert_eq!(
+        small.apply_pauli(0, Pauli::X),
+        Err(Error::StabilizerLimit(Some("max_work")))
+    );
+    assert_eq!(
+        small.postselect_z(0, false),
+        Err(Error::StabilizerLimit(Some("max_work")))
+    );
+    assert_eq!(
+        small.expectation(&[Pauli::Z]),
+        Err(Error::StabilizerLimit(Some("max_work")))
+    );
+    assert_eq!(
+        small.equivalent(&small),
+        Err(Error::StabilizerLimit(Some("max_work")))
+    );
     small.apply_if(false, Gate::H(0)).unwrap();
     assert_eq!(small, snapshot);
     let program = Program::new(1, vec![Gate::H(0)], ProgramLimits::default()).unwrap();
@@ -353,7 +374,7 @@ fn invalid_operations_scalars_and_limits_never_partially_modify_state() {
                 max_work: 19
             }
         ),
-        Err(Error::StabilizerLimit)
+        Err(Error::StabilizerLimit(Some("max_work")))
     ));
     let mut program = program;
     program.multiply_scalar(Cyclotomic8::omega(1)).unwrap();
@@ -428,7 +449,7 @@ fn work_budgets_are_inclusive_and_branch_failures_preserve_the_state() {
                 max_work: 35
             }
         ),
-        Err(Error::StabilizerLimit)
+        Err(Error::StabilizerLimit(Some("max_work")))
     ));
     assert!(
         StabilizerState::from_program(
@@ -544,7 +565,7 @@ fn clifford_unitary_comparison_checks_both_pauli_bases_and_explicit_scalar_norm(
                 ..limits
             }
         ),
-        Err(Error::StabilizerLimit)
+        Err(Error::StabilizerLimit(Some("max_qubits")))
     );
     assert_eq!(
         equivalent_clifford_programs_up_to_global_phase(
@@ -555,7 +576,7 @@ fn clifford_unitary_comparison_checks_both_pauli_bases_and_explicit_scalar_norm(
                 ..limits
             }
         ),
-        Err(Error::StabilizerLimit)
+        Err(Error::StabilizerLimit(Some("max_work")))
     );
     assert!(
         equivalent_clifford_programs_up_to_global_phase(

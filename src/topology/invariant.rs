@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 //! Kauffman bracket by explicit state sum, and the Jones polynomial.
 use super::{LinkDiagram, TopologyLimits};
+use crate::error::within;
 use crate::{Error, Result, algebra::laurent::Laurent, disjoint_set::Union};
 use std::collections::BTreeMap;
 
@@ -17,11 +18,9 @@ pub fn kauffman_bracket(link: &LinkDiagram, limits: &TopologyLimits) -> Result<L
     let states = u32::try_from(n)
         .ok()
         .and_then(|n| 1usize.checked_shl(n))
-        .ok_or(Error::TopologyLimit)?;
+        .ok_or(Error::TopologyLimit(None))?;
     let work = states.checked_mul(4 * n + 1);
-    if work.is_none_or(|w| w > limits.max_work) {
-        return Err(Error::TopologyLimit);
-    }
+    within(work, limits.max_work, "max_work", Error::TopologyLimit)?;
     // Number of states with a given count of B smoothings and circles.
     let mut histogram: BTreeMap<(u32, usize), i128> = BTreeMap::new();
     for state in 0..states {

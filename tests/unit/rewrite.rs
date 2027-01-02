@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 
 use super::*;
 
@@ -119,7 +119,7 @@ fn commit_gate_rejects_semantic_change_without_changing_the_source() {
                 ..EvaluationLimits::default()
             })
         ),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_work")))
     ));
     assert_eq!(
         audit_change(

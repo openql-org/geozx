@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+// SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 #[path = "common/random.rs"]
 mod random;
 use geozx::{circuit::Gate, phase_gadget::*, program::*, rewrite::Verification, *};
@@ -198,7 +198,7 @@ fn gadget_program_and_optimizer_limits_and_overflow_are_typed() {
         );
     }
     let g = PhaseGadget::new(vec![1, 0], RationalPhase::new(1, 4).unwrap(), 2).unwrap();
-    assert_eq!(g.gates(2), Err(Error::ProgramLimit));
+    assert_eq!(g.gates(2), Err(Error::ProgramLimit(Some("max_gates"))));
     assert_eq!(g.gates(3).unwrap().len(), 3);
     assert!(
         PhaseGadget::new(vec![0], RationalPhase::ZERO, 1)
@@ -220,7 +220,7 @@ fn gadget_program_and_optimizer_limits_and_overflow_are_typed() {
                 max_gates: 0
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_qubits")))
     );
     let p = Program::new(
         1,
@@ -231,29 +231,38 @@ fn gadget_program_and_optimizer_limits_and_overflow_are_typed() {
         ProgramLimits::default(),
     )
     .unwrap();
-    for options in [
-        PhaseOptimizationOptions {
-            max_work: 0,
-            ..PhaseOptimizationOptions::default()
-        },
-        PhaseOptimizationOptions {
-            limits: ProgramLimits {
-                max_qubits: 0,
-                max_gates: 1,
+    for (options, name) in [
+        (
+            PhaseOptimizationOptions {
+                max_work: 0,
+                ..PhaseOptimizationOptions::default()
             },
-            ..PhaseOptimizationOptions::default()
-        },
-        PhaseOptimizationOptions {
-            limits: ProgramLimits {
-                max_qubits: 1,
-                max_gates: 0,
+            "max_work",
+        ),
+        (
+            PhaseOptimizationOptions {
+                limits: ProgramLimits {
+                    max_qubits: 0,
+                    max_gates: 1,
+                },
+                ..PhaseOptimizationOptions::default()
             },
-            ..PhaseOptimizationOptions::default()
-        },
+            "max_qubits",
+        ),
+        (
+            PhaseOptimizationOptions {
+                limits: ProgramLimits {
+                    max_qubits: 1,
+                    max_gates: 0,
+                },
+                ..PhaseOptimizationOptions::default()
+            },
+            "max_gates",
+        ),
     ] {
         assert!(matches!(
             optimize_phase_blocks(&p, options),
-            Err(Error::ProgramLimit)
+            Err(Error::ProgramLimit(Some(n))) if n == name
         ));
     }
     let d = i128::MAX / 2;
@@ -461,7 +470,7 @@ fn program_diagrams_preserve_large_normalization_and_explicit_scalars() {
     diagram.unscaled_graph().validate().unwrap();
     assert!(matches!(
         program.to_diagram(DiagramLimits { max_vertices: 4 }),
-        Err(Error::ConstructionLimit)
+        Err(Error::ConstructionLimit(Some("max_vertices")))
     ));
     let small = Program::new(
         2,
@@ -670,12 +679,12 @@ fn unchanged_oversized_candidates_skip_evaluation_but_real_changes_do_not() {
                 ..options
             }
         ),
-        Err(Error::ProgramLimit)
+        Err(Error::ProgramLimit(Some("max_work")))
     ));
     let changed = Program::new(8, vec![t, t], ProgramLimits::default()).unwrap();
     assert!(matches!(
         optimize_phase_blocks(&changed, PhaseOptimizationOptions::default()),
-        Err(Error::EvaluationLimit)
+        Err(Error::EvaluationLimit(Some("max_entries")))
     ));
     let general = Program::new(
         1,

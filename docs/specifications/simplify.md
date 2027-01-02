@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -->
 
 # Whole-diagram simplification
@@ -27,7 +27,9 @@ self-loops are converted with their scalars. Four levels are available.
 After Full, no internal Clifford spider remains except the axels of phase gadgets.
 Every rule keeps the exact scalar and holds for arbitrary values of the non-Clifford
 phases. The number of non-Clifford phases never increases. The result has new node
-and edge identifiers and no layout. `max_steps` and `max_work` are inclusive; the
+and edge identifiers and no layout. Every boundary gets its own spider with a plain edge. A
+spider keeps its first plain boundary, and each further one needs two more spiders with phase
+zero. `max_steps` and `max_work` are inclusive; the
 first returns a valid prefix with StepLimit, and the second returns GraphLikeLimit.
 
 The default options select Full without a step limit, and compare complete matrices with the
@@ -80,6 +82,20 @@ tableau is compared with the identity, so the first three answers are proofs. Wi
 not limited by matrix size. Programs of different widths return BoundaryTypeMismatch, and an
 exhausted `max_work` is an error, not an answer.
 
+`check_diagram_equivalence(a, b, limits)` compares two diagrams on one site with equal numbers of
+inputs and outputs. Qubits can be prepared and projected within them, so the maps need not be
+unitary. With `<X, Y> = tr(X^dagger Y)`, all three values from closed diagrams:
+
+- A = 0 exactly if `<A, A>` = 0. Two zero maps are Equal, and a zero map and another are Different.
+- Otherwise A = s B for a number s exactly if `|<A, B>|^2 = <A, A> <B, B>`, by the equality case of
+  the Cauchy-Schwarz inequality, and s = `<B, A> / <B, B>`.
+
+The ratio s need not lie in Z[1/2, exp(i pi/4)]. Proportional holds a numerator in this ring, an
+odd positive denominator in lowest terms, and a factor with the power of sqrt(2) and the phase.
+Undecided means that phases remain in a trace that are not multiples of pi/4. The limits of
+[exact values](#closed-diagrams-and-amplitudes) apply to each trace, and an exceeded limit is an
+error.
+
 ## Closed diagrams and amplitudes
 
 `evaluate_closed` and `amplitude` return exact values as sums of simplified diagrams.
@@ -127,7 +143,8 @@ SplitMix64. Equal parameters give equal programs. The generator is not cryptogra
 
 Rules are compared with the defining sums of random open graphs and with contraction of
 general diagrams. Extraction and teleportation are compared with complete matrices for
-small programs. Rank-width searches reach the known values 1 for paths and complete
+small programs. Diagrams with ancillas are compared with the products of two entries of their
+complete matrices, and with known answers at 150 qubits. Rank-width searches reach the known values 1 for paths and complete
 graphs, 2 for a long cycle, and k-1 for a k by k grid. The Lean workspace proves single steps
 of the [extraction](extraction.md#validation), but nothing else in these modules.
 
