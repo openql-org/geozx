@@ -1,8 +1,9 @@
 /-
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -/
 import Std
+import GeoZX.ArithmeticCurve
 import GeoZX.Geometry
 import GeoZX.PauliRotation
 import GeoZX.PauliWeb
@@ -320,4 +321,13 @@ theorem adjoint_list_involution {G : Type} (dagger : G → G)
 #print axioms ZX.exists_nonzero_minor
 #print axioms ZX.rank_reduction_le
 #print axioms ZX.shared_label_bound
+#print axioms ArithmeticCurve.adjoint_pairing
+#print axioms ArithmeticCurve.harmonic_iff
+#print axioms ArithmeticCurve.existsUnique_harmonic
+#print axioms ArithmeticCurve.accepts_iff
+#print axioms ArithmeticCurve.trace_transfer_pow
+#print axioms ArithmeticCurve.cardinality_eq
+#print axioms ArithmeticCurve.threshold_iff
+#print axioms ArithmeticCurve.threshold_numerator
+#print axioms ArithmeticCurve.threshold_denominator
 end GeoZX

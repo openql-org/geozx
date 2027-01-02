@@ -784,6 +784,42 @@
     "GeoZX.ZX.shared_label_bound": {
       "rust": "src/zh/convert.rs",
       "scope": "Lower bound by shared labels, given the residue homomorphism; Z[w] to F_2 is not constructed"
+    },
+    "GeoZX.ArithmeticCurve.adjoint_pairing": {
+      "rust": "src/arithmetic_curve/hodge.rs",
+      "scope": "Defining property of the matrix adjoint for an invertible source metric, over any field"
+    },
+    "GeoZX.ArithmeticCurve.harmonic_iff": {
+      "rust": "src/arithmetic_curve/hodge.rs",
+      "scope": "Kernel of the Laplacian is the set with d x = 0 and d* x = 0; any positive definite metrics over an ordered field"
+    },
+    "GeoZX.ArithmeticCurve.existsUnique_harmonic": {
+      "rust": "src/arithmetic_curve/hodge.rs",
+      "scope": "Exactly one harmonic vector in every cohomology class of a finite complex; kernel computation not modeled"
+    },
+    "GeoZX.ArithmeticCurve.accepts_iff": {
+      "rust": "src/arithmetic_curve/hodge.rs",
+      "scope": "Recursive elimination test accepts a symmetric matrix iff its form is nonnegative, any size; quotient metric and projection not modeled"
+    },
+    "GeoZX.ArithmeticCurve.trace_transfer_pow": {
+      "rust": "src/arithmetic_curve/groupoid.rs",
+      "scope": "Trace of a power of the transfer matrix is the weighted number of closed walks, any commutative semiring"
+    },
+    "GeoZX.ArithmeticCurve.cardinality_eq": {
+      "rust": "src/arithmetic_curve/groupoid.rs",
+      "scope": "Sum of 1/|Stab| over one point of each orbit is |X|/|G|; orbit enumeration not modeled"
+    },
+    "GeoZX.ArithmeticCurve.threshold_iff": {
+      "rust": "src/arithmetic_curve/local.rs",
+      "scope": "Rational-exponent threshold for an error is equivalent to an integer power comparison; real e >= 0"
+    },
+    "GeoZX.ArithmeticCurve.threshold_numerator": {
+      "rust": "src/arithmetic_curve/local.rs",
+      "scope": "Integer comparison for a nonnegative shift; i128 range not modeled"
+    },
+    "GeoZX.ArithmeticCurve.threshold_denominator": {
+      "rust": "src/arithmetic_curve/local.rs",
+      "scope": "Integer comparison for a negative shift; i128 range not modeled"
     }
   }
 }

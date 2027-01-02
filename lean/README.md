@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright 2026 OpenQL Project
+SPDX-FileCopyrightText: Copyright 2026, 2027 OpenQL Project
 -->
 
 # Lean verification workspace
@@ -49,6 +49,7 @@ dependencies; it is not a formal proof that a theorem states the intended contra
 | PauliRotation | Rotations about Pauli axes | pauli-synthesis |
 | PauliWeb | Stabilizer equations and errors | pauli-web |
 | ZH | Sums of ZH rules and a rank bound | zh |
+| ArithmeticCurve | Harmonic vectors, semidefinite forms, groupoids, thresholds | arithmetic-curve |
 
 [obligations.json](obligations.json) lists the main theorems with their Rust files and scopes;
 the other theorems are steps of their proofs. Each section below ends with the parts that are
@@ -329,6 +330,24 @@ ring: `box_fusion`, `hyperpivot_sum`, `complement_sum`, and the expansion of a p
 Not proved: rules on complete placed diagrams, the remaining elementary rules, the search,
 conversion to and from ZX, and the homomorphism from Z[w] to F_2, which is a hypothesis.
 
+## Finite models for arithmetic curves
+
+GeoZX/ArithmeticCurve.lean proves statements of docs/specifications/arithmetic-curve.md:
+
+- `harmonic_iff` and `existsUnique_harmonic`: for spaces A -> B -> C with any positive definite
+  metrics over an ordered field, the kernel of the Laplacian has d x = 0 and d* x = 0, and every
+  cohomology class contains exactly one harmonic vector. An empty A or C gives the ends of a
+  complex.
+- `accepts_iff`: symmetric elimination accepts a symmetric matrix of any size exactly if its form
+  takes no negative value.
+- `trace_transfer_pow` and `cardinality_eq`: traces of transfer matrices count weighted closed
+  walks, and the cardinality of an action groupoid is |X| / |G|.
+- `threshold_iff`, `threshold_numerator` and `threshold_denominator`: the comparison of an error
+  with 2^(-n/m) is equivalent to a comparison of integers.
+
+Not proved: the quotient metric and the projection of a form, Betti numbers as differences of
+ranks, Gaussian elimination, checks of group tables, integer ranges, and bits in binary64.
+
 ## Functions without proofs of their own
 
 Block routing changes the order of CNOT and phase gates inside blocks, which
@@ -344,6 +363,8 @@ checks in Rust.
 - Third-order T reduction and the local gate optimization.
 - Weighted routing and retained placements.
 - Braids, link invariants, Khovanov homology, Yang-Baxter operators, and knot groups.
+- Closed orbits, local systems, Euler products, prices, heights, residues, and circle spectra of
+  arithmetic curves, and every theorem of the preprint.
 - Tensor networks, their placement, and the two-error bound of shared labels.
 - The axioms of complete ZX-calculi beyond the local rules above, and the theorems about
   completeness and minimality.

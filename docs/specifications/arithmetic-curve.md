@@ -290,7 +290,11 @@ Residues are checked against their congruences. Groupoid laws are checked on all
 arrows, orbit counts by Burnside's formula, and transfer traces by enumeration of walks and by
 contraction of a ring of tensors. Semidefiniteness is compared with principal minors for all
 symmetric matrices of size three in a range, and harmonic spaces with Betti numbers for seeded
-random complexes and metrics. Both sides of Poisson summation are computed separately. These results
+random complexes and metrics. Both sides of Poisson summation are computed separately.
+
+The optional [Lean workspace](https://github.com/openql-org/geozx/blob/main/lean/README.md) proves
+the statements above about harmonic vectors, the elimination test, closed walks, cardinalities,
+and thresholds. It does not verify the Rust code. These results
 have no Lean proofs.
 
 ```sh
